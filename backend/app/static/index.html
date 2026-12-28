@@ -1,0 +1,1101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BugHunter Pro - VAPT Console</title>
+  <style>
+    :root{--bg:#0b1020;--panel:#121a2f;--line:#23304f;--text:#e5e7eb;--muted:#9ca3af;--accent:#4f8cff;--critical:#dc2626;--high:#f97316;--medium:#eab308;--info:#94a3b8;}
+    *{box-sizing:border-box} body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:linear-gradient(180deg,#0a0f1e,#0d1426);color:var(--text)}
+    .layout{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+    .sidebar{border-right:1px solid var(--line);background:#0b1222;padding:20px;position:sticky;top:0;height:100vh}
+    .brand{font-size:20px;font-weight:700;margin-bottom:6px}.brand span{color:var(--accent)} .sub{color:var(--muted);font-size:12px;margin-bottom:20px}
+    .nav button{width:100%;text-align:left;background:transparent;color:var(--text);border:1px solid transparent;padding:10px 12px;border-radius:8px;margin-bottom:6px;cursor:pointer}
+    .nav button.active,.nav button:hover{background:#16213a;border-color:#29406f}
+    .main{padding:20px 24px} .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px}
+    .title{font-size:24px;font-weight:700}.muted{color:var(--muted)}
+    .grid{display:grid;gap:14px}.cards{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}
+    .card{background:rgba(18,26,47,.9);border:1px solid var(--line);border-radius:12px;padding:16px}
+    .card .label{color:var(--muted);font-size:12px}.card .value{font-size:28px;font-weight:700;margin-top:6px}
+    .panel{background:rgba(18,26,47,.92);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+    .panel h3{margin:0 0 12px 0;font-size:16px} .row{display:flex;gap:10px;flex-wrap:wrap}.row > *{flex:1}
+    input,select,textarea{width:100%;background:#0c1428;color:var(--text);border:1px solid #2a3a60;border-radius:8px;padding:10px 12px}
+    textarea{min-height:70px;resize:vertical}
+    .btn{background:var(--accent);color:white;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:600}
+    .btn.secondary{background:#1e2d4d;border:1px solid #355285} .btn.green{background:#16a34a}
+    table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:10px 8px;border-bottom:1px solid #22314f;vertical-align:top}
+    th{color:#cbd5e1;text-align:left;font-weight:600}
+    .badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;text-transform:uppercase}
+    .sev-critical{background:rgba(220,38,38,.18);color:#fca5a5}.sev-high{background:rgba(249,115,22,.18);color:#fdba74}
+    .sev-medium{background:rgba(234,179,8,.18);color:#fde68a}.sev-low{background:rgba(96,165,250,.18);color:#bfdbfe}
+    .sev-info{background:rgba(148,163,184,.18);color:#cbd5e1}
+    .status{padding:3px 8px;border-radius:999px;font-size:11px;background:#1f2f4f}
+    .status.completed{background:rgba(34,197,94,.18);color:#86efac}.status.failed{background:rgba(239,68,68,.18);color:#fca5a5}
+    .status.running,.status.queued{background:rgba(79,140,255,.18);color:#bfdbfe}
+    .section{display:none}.section.active{display:block}
+    .two{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+    .small{font-size:12px;color:var(--muted)} .mt8{margin-top:8px}.mt12{margin-top:12px}
+    .notice{padding:10px 12px;border-radius:8px;background:#13203a;border:1px solid #2b406a;color:#cbd5e1;font-size:13px}
+    .links a{color:#93c5fd;text-decoration:none;cursor:pointer}
+    .progress{height:10px;background:#0f1a30;border:1px solid #2a3a60;border-radius:999px;overflow:hidden}
+    .progress > div{height:100%;background:linear-gradient(90deg,#3b82f6,#22c55e);width:0%}
+    .logbox{max-height:220px;overflow:auto;background:#0a1222;border:1px solid #22314f;border-radius:8px;padding:10px;font-family:Consolas,monospace;font-size:12px;white-space:pre-wrap}
+    .pill{display:inline-block;padding:2px 8px;border-radius:999px;background:#1e2d4d;font-size:11px;margin-right:6px}
+    @media (max-width:1000px){.layout{grid-template-columns:1fr}.sidebar{position:relative;height:auto}.cards{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+    @media (max-width:640px){.cards{grid-template-columns:1fr}.topbar{flex-direction:column;align-items:flex-start}}
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">BugHunter <span>Pro</span></div>
+      <div class="sub">Authorized VAPT workspace (Web W0-W6 + API + Network + Auth/Role Matrix + Bounty-ops) &middot; <b style="color:#86efac">UI v2.10 live</b></div>
+      <div class="nav">
+        <button class="active" data-tab="dashboard" onclick="showTab('dashboard', this)">Dashboard</button>
+        <button data-tab="projects" onclick="showTab('projects', this)">Projects & Targets</button>
+        <button data-tab="scans" onclick="showTab('scans', this)">Scans</button>
+        <button data-tab="findings" onclick="showTab('findings', this)">Findings</button>
+        <button data-tab="coverage" onclick="showTab('coverage', this)">Coverage & Validation</button>
+        <button data-tab="bounty" onclick="showTab('bounty', this)">Bounty-ops</button>
+        <button data-tab="recon" onclick="showTab('recon', this)">Recon</button>
+        <button data-tab="reports" onclick="showTab('reports', this)">Reports</button>
+      </div>
+      <div class="mt12 notice">Use only on targets you own or have explicit written permission to test. For bounty programs, confirm the exact host, paths, and automated-scan rules are in scope. The checkbox records acknowledgement; it does not verify authorization. Local lab example: <code>http://127.0.0.1:3000</code></div>
+      <div class="mt12 small">API: <span id="apiBaseLabel"></span><br/>Docs: <a href="/docs" target="_blank" style="color:#93c5fd">/docs</a></div>
+    </aside>
+    <main class="main">
+      <div class="topbar">
+        <div><div class="title" id="pageTitle">Dashboard</div><div class="muted" id="pageSub">Overview of projects, scans, and findings</div></div>
+        <div class="row" style="flex:0 0 auto;min-width:280px"><button class="btn secondary" onclick="refreshAll()">Refresh</button></div>
+      </div>
+
+      <section id="dashboard" class="section active">
+        <div class="grid cards">
+          <div class="card"><div class="label">Projects</div><div class="value" id="statProjects">0</div></div>
+          <div class="card"><div class="label">Targets</div><div class="value" id="statTargets">0</div></div>
+          <div class="card"><div class="label">Scans</div><div class="value" id="statScans">0</div></div>
+          <div class="card"><div class="label">Findings</div><div class="value" id="statFindings">0</div></div>
+        </div>
+        <div class="two">
+          <div class="panel"><h3>Recent Scans</h3><div style="overflow:auto"><table><thead><tr><th>ID</th><th>Type</th><th>Status</th><th>Progress</th><th>Summary</th><th>Report</th></tr></thead><tbody id="recentScansBody"><tr><td colspan="6" class="muted">No scans yet.</td></tr></tbody></table></div></div>
+          <div class="panel"><h3>Severity Breakdown</h3><div id="severityBreakdown" class="small">No findings yet.</div><div class="mt12"><h3 style="margin-top:8px">Recent Findings</h3><div id="recentFindingsList" class="small">No findings yet.</div></div></div>
+        </div>
+        <div class="panel"><h3>W0 Coverage Tracker (Web - foundation)</h3>
+          <div class="small">This tracks current MVP coverage status. "No bug missed" goal is handled by phased coverage + manual verification (no tool can guarantee 100%).</div>
+          <div style="overflow:auto;margin-top:10px"><table><thead><tr><th>Category</th><th>Status</th><th>Notes</th></tr></thead><tbody id="coverageBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <section id="projects" class="section">
+        <div class="two">
+          <div class="panel">
+            <h3>Create Project</h3>
+            <div class="row"><div><label class="small">Project name</label><input id="projectName" placeholder="e.g. Juice Shop Local Lab" /></div><div><label class="small">Client name (optional)</label><input id="clientName" placeholder="e.g. Local Lab" /></div></div>
+            <div class="mt8"><label class="small">Description / authorization note</label><textarea id="projectDesc" placeholder="Scope notes, authorization reference, engagement details"></textarea></div>
+            <div class="mt12"><button class="btn" onclick="createProject()">Create Project</button></div>
+          </div>
+          <div class="panel">
+            <h3>Add Target to Selected Project</h3>
+            <div class="row"><div><label class="small">Project</label><select id="targetProjectSelect"></select></div></div>
+            <div class="row mt8"><div><label class="small">Target name</label><input id="targetName" placeholder="Juice Shop" /></div></div>
+            <div class="row mt8"><div><label class="small">Target URL / Host</label><input id="targetUrl" placeholder="http://127.0.0.1:3000" /></div></div>
+            <div class="row mt8"><div><label class="small">Authorization / program scope notes (reference only)</label><textarea id="targetScopeNotes" placeholder="Program link/reference and exact in-scope host/path notes"></textarea></div></div>
+            <div class="row mt8"><div><label class="small"><input type="checkbox" id="allowPrivate" style="width:auto;margin-right:8px">Allow private/local targets (authorized lab only)</label></div></div>
+            <div class="mt12"><button class="btn" onclick="addTarget()">Add Target</button></div>
+            <div id="targetMsg" class="small mt8"></div>
+            <div class="small mt8">Scope notes are stored for reference; scan include/exclude paths are enforced separately. For Juice Shop local lab, turn private/local access ON and use <code>http://127.0.0.1:3000</code> (you can also enable it later in the Scans tab).</div>
+          </div>
+        </div>
+        <div class="panel"><h3>Projects</h3><div style="overflow:auto"><table><thead><tr><th>ID</th><th>Name</th><th>Client</th><th>Targets</th><th>Created</th><th>Action</th></tr></thead><tbody id="projectsBody"><tr><td colspan="6" class="muted">No projects yet.</td></tr></tbody></table></div></div>
+        <div class="panel"><h3>Targets (Selected Project)</h3><div class="row" style="margin-bottom:10px;max-width:420px"><select id="viewProjectSelect" onchange="loadTargetsForView()"></select></div><div style="overflow:auto"><table><thead><tr><th>ID</th><th>Name</th><th>URL</th><th>Scope notes</th><th>Private Allowed</th><th>Created</th></tr></thead><tbody id="targetsBody"><tr><td colspan="6" class="muted">Select a project.</td></tr></tbody></table></div></div>
+      </section>
+
+      <section id="scans" class="section">
+        <div class="two">
+          <div class="panel">
+            <h3>Launch Scan</h3>
+            <div class="row"><div><label class="small">Project</label><select id="scanProjectSelect" onchange="onScanProjectChange()"></select></div><div><label class="small">Target (private status shown)</label><select id="scanTargetSelect" onchange="syncPrivateCheckbox()"></select></div></div>
+            <div class="row mt8">
+              <div><label class="small">Scan type</label><select id="scanType"><option value="web">Web VAPT (W0-W6, heuristic)</option><option value="api">API VAPT (OWASP API Top 10, safe)</option><option value="network">Network VAPT (banners + TLS audit, safe)</option></select></div>
+              <div><label class="small">Profile</label><select id="scanProfile"><option value="safe">Safe (recommended)</option></select></div>
+            </div>
+            <div class="row mt8">
+              <div><label class="small">Auth header (optional, e.g. Authorization: Bearer ...)</label><input id="scanAuthHeader" placeholder="Authorization: Bearer TOKEN" /></div>
+              <div><label class="small">Cookies (optional, e.g. a=1; b=2)</label><input id="scanCookies" placeholder="session=..." /></div>
+            </div>
+            <div class="row mt8">
+              <div><label class="small">Include paths (comma-separated, optional)</label><input id="scanIncludePaths" placeholder="/,/rest,/api" /></div>
+              <div><label class="small">Exclude paths (comma-separated, optional)</label><input id="scanExcludePaths" placeholder="/logout,/admin" /></div>
+            </div>
+            <div class="mt8"><label class="small">Auth profiles for this scan (Phase 4, max 4)</label><div id="scanAuthProfiles" class="small">No auth profiles saved for this project.</div></div>
+            <div class="mt8"><label class="small"><input type="checkbox" id="scanRoleMatrix" style="width:auto;margin-right:8px" checked>Role matrix comparison (anonymous vs authenticated roles, GET only)</label></div>
+            <div class="mt8"><label class="small"><input type="checkbox" id="scanW6Enabled" style="width:auto;margin-right:8px" checked>Run W6 advanced bug-class heuristics (bounded GET canaries only)</label></div>
+            <div class="mt8"><label class="small">Policy snapshot (Phase 6, optional enforcement gate)</label><select id="scanPolicySelect"><option value="">No policy snapshot (manual scope responsibility)</option></select></div>
+            <div class="mt8"><label class="small">Network scan TCP ports (required for Network VAPT; max 10)</label><input id="networkPorts" placeholder="e.g. 3000 or 80,443" /></div>
+            <div class="small mt8">Network checks only the exact target host's resolved, pinned IPv4 and the ports you list. No default port sweep.</div>
+            <div class="mt8"><label class="small"><input type="checkbox" id="scanAllowPrivate" style="width:auto;margin-right:8px">Allow private/local address for this authorized lab target (saves permission on the target)</label></div>
+            <div class="mt8"><label class="small"><input type="checkbox" id="scanAuthorizationConfirmed" style="width:auto;margin-right:8px">I own this exact target or have explicit permission to scan it.</label></div>
+            <div class="mt12 row" style="max-width:620px"><button class="btn green" onclick="launchScan()">Start Scan</button><button class="btn secondary" onclick="loadScansForSelectedProject(); scheduleScanPoll(300)">Refresh Scans</button><button class="btn secondary" onclick="loadSelectedScanDetails()">Load Scan Details</button></div>
+            <div class="small mt8">Scans run in background. Use "Load Scan Details" to see logs/endpoints.</div>
+            <div id="scanMsg" class="small mt8"></div>
+          </div>
+          <div class="panel">
+            <h3>What this W0-W6 web scan includes</h3>
+            <ul class="small">
+              <li><b>Surface discovery:</b> same-origin crawl of links/forms/inline JS endpoints; referenced script assets are inventoried but not fetched.</li>
+              <li><b>W0/W1:</b> scope checks, headers/cookies/CSP/HSTS, CORS/methods, exposed files with SPA false-positive filtering, and passive HTML/form checks.</li>
+              <li><b>W2 deep injection:</b> context-aware reflected XSS, expanded SQLi errors + boolean differential, SSTI, CRLF/header injection, DOM sink review.</li>
+              <li><b>W3 access control:</b> auth/session/JWT review and heuristic IDOR/BOLA, role and URL-override checks; findings need manual verification.</li>
+              <li><b>W4 advanced:</b> bounded same-origin SSRF marker/file indicators, path traversal and business-logic/HPP GET probes, upload accept review, and a benign cross-origin Origin POST probe (no real form values submitted).</li>
+              <li><b>Phase 4 auth &amp; role matrix:</b> optional auth profiles (manual token/cookie or one bounded same-origin form login), authenticated crawl, and anonymous/role GET differential with SPA fallback suppression.</li>
+              <li><b>W6 advanced bug classes:</b> bounded GET-only Host-header/cache indicators, inert prototype-pollution/CSV/SSI canaries, JSONP/XSSI review, GraphQL introspection-lite, and passive OAuth state/redirect_uri checks.</li>
+              <li><b>W5 validation &amp; reporting:</b> per-scan coverage matrix, manual finding validation (confirm / false positive / fixed with notes), and PDF export with validation status.</li>
+              <li><b>Limits:</b> heuristic coverage only; no 100% detection guarantee or full browser/client-side execution.</li>
+              <li><b>Safety:</b> exact-origin/path checks, DNS pinning, private-target block by default; only scan authorized, in-scope assets.</li>
+            </ul>
+            <div class="notice small">All findings are automated candidates and require manual validation. A dedicated retest workflow is still pending.</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Auth Profiles &amp; Role Matrix (Phase 4)</h3>
+          <div class="row">
+            <div><label class="small">Profile name</label><input id="authProfileName" placeholder="e.g. Admin user" /></div>
+            <div><label class="small">Role label</label><input id="authProfileRole" placeholder="admin / user / guest" /></div>
+            <div><label class="small">Mode</label><select id="authProfileMode" onchange="toggleAuthModeFields()"><option value="manual">Manual (header / cookie / token)</option><option value="form_login">Form login (single bounded POST)</option></select></div>
+          </div>
+          <div class="row mt8" id="authManualFields">
+            <div><label class="small">Auth header (optional)</label><input id="authHeader" placeholder="X-API-Key: TOKEN" /></div>
+            <div><label class="small">Cookies (optional)</label><input id="authCookies" placeholder="session=..." /></div>
+            <div><label class="small">Bearer token (optional)</label><input id="authBearer" type="password" placeholder="Bearer token value" /></div>
+          </div>
+          <div class="row mt8" id="authLoginFields" style="display:none">
+            <div><label class="small">Login URL (exact target origin &amp; scope)</label><input id="authLoginUrl" placeholder="http://127.0.0.1:3000/rest/user/login" /></div>
+            <div><label class="small">Username field</label><input id="authUserField" placeholder="email" /></div>
+            <div><label class="small">Password field</label><input id="authPassField" placeholder="password" /></div>
+          </div>
+          <div class="row mt8" id="authFormCreds" style="display:none">
+            <div><label class="small">Username</label><input id="authUsername" placeholder="authorized lab account" /></div>
+            <div><label class="small">Password</label><input id="authPassword" type="password" placeholder="••••••••" /></div>
+            <div><label class="small">CSRF field (optional)</label><input id="authCsrfField" placeholder="_csrf" /></div>
+          </div>
+          <div class="mt12 row" style="max-width:620px"><button class="btn secondary" onclick="createAuthProfile()">Save Auth Profile</button><button class="btn secondary" onclick="loadAuthProfiles()">Refresh Profiles</button></div>
+          <div id="authProfileMsg" class="small mt8"></div>
+          <div style="overflow:auto;margin-top:10px"><table><thead><tr><th>ID</th><th>Name</th><th>Role</th><th>Mode</th><th>Secrets</th><th>Created</th><th>Actions</th></tr></thead><tbody id="authProfilesBody"><tr><td colspan="7" class="muted">Select a project.</td></tr></tbody></table></div>
+          <div class="small mt8">Secrets are never returned by GET APIs, written to logs, or included in findings/PDF. Verify performs one bounded login + baseline GET against the selected target and reports cookie names only.</div>
+        </div>
+        <div class="panel"><h3>Scans (Selected Project)</h3><div style="overflow:auto"><table><thead><tr><th>ID</th><th>Target</th><th>Type</th><th>Status</th><th>Progress</th><th>Findings</th><th>Summary</th><th>Created</th><th>Actions</th></tr></thead><tbody id="scansBody"><tr><td colspan="9" class="muted">Select a project.</td></tr></tbody></table></div></div>
+        <div class="two">
+          <div class="panel"><h3>Scan Logs</h3><div class="small">Selected scan: <span id="selectedScanLabel">none</span></div><div id="scanLogs" class="logbox mt8">No logs loaded.</div></div>
+          <div class="panel"><h3>Discovered Endpoints / Pages</h3><div class="small">Captured during crawl/discovery.</div><div id="scanEndpoints" class="logbox mt8">No endpoints loaded.</div></div>
+        </div>
+      </section>
+
+      <section id="findings" class="section">
+        <div class="panel">
+          <h3>Findings</h3>
+          <div class="row" style="max-width:800px;margin-bottom:10px">
+            <div><label class="small">Scan ID (optional)</label><input id="findingScanId" placeholder="e.g. 1" /></div>
+            <div><label class="small">Severity</label><select id="findingSeverity"><option value="">All</option><option>critical</option><option>high</option><option>medium</option><option>low</option><option>info</option></select></div>
+            <div style="display:flex;align-items:end"><button class="btn secondary" onclick="loadFindings()">Filter</button></div>
+          </div>
+          <div style="overflow:auto"><table><thead><tr><th>ID</th><th>Severity</th><th>Title</th><th>Category</th><th>URL/Asset</th><th>Scan</th></tr></thead><tbody id="findingsBody"><tr><td colspan="6" class="muted">No findings yet.</td></tr></tbody></table></div>
+        </div>
+        <div class="panel"><h3>Finding Details</h3><div id="findingDetails" class="small">Select a finding from the table.</div></div>
+      </section>
+
+      <section id="coverage" class="section">
+        <div class="panel">
+          <h3>Scan Coverage &amp; Manual Validation</h3>
+          <div class="row" style="max-width:760px;margin-bottom:10px">
+            <div><label class="small">Scan ID</label><input id="coverageScanId" placeholder="e.g. 1" /></div>
+            <div style="display:flex;align-items:end"><button class="btn secondary" onclick="loadCoverage()">Load Coverage</button></div>
+          </div>
+          <div id="scanCoverageBody" class="small">Select a completed scan and load its phase coverage report.</div>
+        </div>
+        <div class="panel"><h3>Capability Matrix</h3><div style="overflow:auto"><table><thead><tr><th>Phase</th><th>Area</th><th>Status</th><th>Limits</th></tr></thead><tbody id="capabilityBody"></tbody></table></div></div>
+      </section>
+
+      <section id="bounty" class="section">
+        <div class="two">
+          <div class="panel">
+            <h3>Program Policy Snapshot (versioned)</h3>
+            <div class="row"><div><label class="small">Project</label><select id="policyProjectSelect" onchange="loadPolicies(); loadPipeline()"></select></div><div><label class="small">Policy name</label><input id="policyName" placeholder="e.g. ACME bug bounty v1" /></div></div>
+            <div class="row mt8"><div><label class="small">Program URL (reference)</label><input id="policyProgramUrl" placeholder="https://hackerone.com/..." /></div><div><label class="small">Allowed hosts (comma; *.example.com ok)</label><input id="policyAllowedHosts" placeholder="target.example.com,*.lab.example.com" /></div></div>
+            <div class="row mt8"><div><label class="small">In-scope path prefixes</label><input id="policyIncludePaths" placeholder="/,/api" /></div><div><label class="small">Out-of-scope path prefixes</label><input id="policyExcludePaths" placeholder="/admin,/logout" /></div></div>
+            <div class="row mt8"><div><label class="small">Max requests/min (0=unspecified)</label><input id="policyRpm" type="number" min="0" max="600" value="0" /></div><div><label class="small"><input type="checkbox" id="policyAutoAllowed" style="width:auto;margin-right:8px" checked>Automated scanning allowed by program rules</label></div></div>
+            <div class="mt8"><label class="small">Rules of engagement</label><textarea id="policyRules" placeholder="Auth required? rate limits? no DoS?"></textarea></div>
+            <div class="mt8"><label class="small">Evidence requirements</label><textarea id="policyEvidenceReq" placeholder="PoC, screenshot, impact, affected account..."></textarea></div>
+            <div class="mt12 row" style="max-width:420px"><button class="btn" onclick="createPolicy()">Save Snapshot</button><button class="btn secondary" onclick="loadPolicies()">Refresh</button></div>
+            <div id="policyMsg" class="small mt8"></div>
+          </div>
+          <div class="panel">
+            <h3>Policy Check &amp; Scan Gate</h3>
+            <div class="small">Attach a snapshot to scans to enforce allowed hosts/paths/automated-scan rules. Snapshots are immutable records (not legal permission).</div>
+            <div class="row mt8"><div><label class="small">Policy snapshot</label><select id="policySelect"></select></div></div>
+            <div class="row mt8"><div><label class="small">URL to check</label><input id="policyCheckUrl" placeholder="http://127.0.0.1:3000/rest/products" /></div><div style="display:flex;align-items:end"><button class="btn secondary" onclick="checkPolicyUrl()">Check URL</button></div></div>
+            <div id="policyCheckResult" class="small mt8">No check run.</div>
+            <div style="overflow:auto;margin-top:10px;max-height:220px"><table><thead><tr><th>ID</th><th>Name</th><th>Ver</th><th>Hosts</th><th>Auto</th></tr></thead><tbody id="policiesBody"><tr><td colspan="5" class="muted">No policies.</td></tr></tbody></table></div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Bounty Pipeline (candidate -> validated -> reportable)</h3>
+          <div class="row" style="max-width:520px;margin-bottom:10px"><div><label class="small">Project</label><select id="pipelineProjectSelect" onchange="syncPolicyProject(); loadPolicies(); loadPipeline()"></select></div><div style="display:flex;align-items:end"><button class="btn secondary" onclick="loadPipeline()">Refresh Pipeline</button></div></div>
+          <div id="pipelineSummary" class="small">Load a project to view reportability pipeline.</div>
+          <div style="overflow:auto;margin-top:10px"><table><thead><tr><th>Finding</th><th>Severity</th><th>Validation</th><th>Class</th><th>Gate</th><th>Retest</th><th>Action</th></tr></thead><tbody id="pipelineBody"><tr><td colspan="7" class="muted">No items.</td></tr></tbody></table></div>
+        </div>
+        <div class="two">
+          <div class="panel">
+            <h3>Finding Reportability / Quality Gate</h3>
+            <div class="small">Selected finding: <span id="selectedBountyFinding">none</span></div>
+            <div class="row mt8"><div><label class="small">Classification</label><select id="reportClassification"><option>candidate</option><option>validated</option><option>ready</option><option>submitted</option><option>accepted</option><option>rejected</option><option>duplicate</option><option>informative</option><option>not_applicable</option><option>fixed</option></select></div><div><label class="small">Policy snapshot</label><select id="reportPolicySelect"></select></div></div>
+            <div class="row mt8"><div><label class="small">Report title</label><input id="reportTitle" /></div><div><label class="small">Bounty/reference ID</label><input id="reportRef" placeholder="e.g. H1-1234" /></div></div>
+            <div class="mt8"><label class="small">Report summary (impact + steps)</label><textarea id="reportSummary"></textarea></div>
+            <div class="mt8"><label class="small">Submission notes (no secrets)</label><textarea id="reportNotes"></textarea></div>
+            <div class="mt12 row" style="max-width:760px"><button class="btn" onclick="saveReportItem()">Save / Evaluate Gate</button><button class="btn secondary" onclick="redactSelectedEvidence()">Redact Secrets in Evidence</button><button class="btn secondary" onclick="runRetest()">Run Bounded Retest (GET)</button></div>
+            <div id="reportGateMsg" class="small mt8"></div>
+          </div>
+          <div class="panel">
+            <h3>Quality Gate / Retest Evidence</h3>
+            <div id="reportGateDetail" class="small">Load a finding to see blocking issues and retest history.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="recon" class="section">
+        <div class="panel">
+          <h3>VDP-safe Recon (bounded, authorized targets only)</h3>
+          <div class="notice small">Passive/bounded recon for assets you own or are explicitly authorized to test (VDP/program scope). It enforces project/policy scope, blocks unapproved private targets by default, caps hosts/rate, and can add a VDP identifier header (e.g. <code>X-BugBounty</code>). This is <b>not</b> a full vulnerability scan and not a coverage guarantee. Do not use for disruption/DoS/auth brute force.</div>
+          <div class="row mt8">
+            <div><label class="small">Project</label><select id="reconProjectSelect" onchange="syncReconProject()"></select></div>
+            <div><label class="small">Root domain (in scope)</label><input id="reconDomain" placeholder="example.com" /></div>
+            <div><label class="small">Policy snapshot (optional, recommended)</label><select id="reconPolicySelect"><option value="">No policy snapshot (project target scope only)</option></select></div>
+          </div>
+          <div class="row mt8">
+            <div><label class="small">Max requests/sec (cap 30; Shutterfly general 30 / API 15 / auth 5)</label><input id="reconMaxRps" type="number" min="0.1" max="30" step="0.1" value="5" /></div>
+            <div><label class="small">Max hosts to probe/crawl</label><input id="reconMaxHosts" type="number" min="1" max="2000" value="100" /></div>
+            <div><label class="small">Custom header name</label><input id="reconHeaderName" value="X-BugBounty" /></div>
+          </div>
+          <div class="row mt8">
+            <div><label class="small">Custom header value (your HackerOne username/ID; no secrets)</label><input id="reconHeaderValue" placeholder="your-h1-username" /></div>
+            <div style="display:flex;align-items:end"><label class="small"><input type="checkbox" id="reconAuthz" style="width:auto;margin-right:8px">I confirm I own this target or have explicit written permission/VDP authorization and will stay within scope + rate rules.</label></div>
+          </div>
+          <div class="mt8 small">Stages:</div>
+          <div class="btns" style="margin-top:6px">
+            <label class="check small"><input class="reconStage" value="subdomain" type="checkbox" checked /> subdomain</label>
+            <label class="check small"><input class="reconStage" value="certificate" type="checkbox" checked /> certificate</label>
+            <label class="check small"><input class="reconStage" value="dns" type="checkbox" checked /> dns</label>
+            <label class="check small"><input class="reconStage" value="http" type="checkbox" checked /> http probe (bounded)</label>
+            <label class="check small"><input class="reconStage" value="url" type="checkbox" /> url discovery (bounded crawl)</label>
+          </div>
+          <div class="mt12 row" style="max-width:760px">
+            <button class="btn green" id="runReconBtn" onclick="runRecon()">Run VDP-safe Recon</button>
+            <button class="btn secondary" onclick="loadReconResults()">Refresh Results</button>
+            <button class="btn secondary" onclick="loadReconExecutions()">Load Executions</button>
+          </div>
+          <div id="reconMsg" class="small mt8"></div>
+          <pre id="reconOut" class="small mt8" style="white-space:pre-wrap;max-height:220px;overflow:auto">No recon run yet.</pre>
+        </div>
+        <div class="panel">
+          <h3>Recon Results (persisted)</h3>
+          <div class="row" style="max-width:700px;margin-bottom:10px">
+            <div><label class="small">View</label><select id="reconView" onchange="loadReconResults()"><option value="subdomains">Subdomains</option><option value="http">HTTP services</option><option value="endpoints">Endpoints</option><option value="dns">DNS records</option><option value="certificates">Certificates</option></select></div>
+            <div><label class="small">Filter contains</label><input id="reconFilter" placeholder="host / url / status" oninput="renderReconRows()" /></div>
+            <div style="display:flex;align-items:end"><span class="pill" id="reconCount">0</span></div>
+          </div>
+          <div style="overflow:auto"><table><thead><tr id="reconHead"><th>Value</th><th>Details</th></tr></thead><tbody id="reconBody"><tr><td colspan="2" class="muted">Select a project and load results.</td></tr></tbody></table></div>
+        </div>
+        <div class="panel">
+          <h3>New Assets / Changes (Diff)</h3>
+          <p class="small">Detects new recon assets since first seen (and some updates). Use as an authorized-scope watchlist; not a vuln finding.</p>
+          <div class="row" style="max-width:760px;margin-bottom:10px">
+            <div><label class="small">Show</label><select id="reconChangesFilter" onchange="loadReconChanges()"><option value="unseen">Unseen only</option><option value="all">All recent</option></select></div>
+            <div style="display:flex;align-items:end;gap:8px"><button class="btn secondary" onclick="loadReconChanges()">Refresh Changes</button><button class="btn secondary" onclick="markReconChangesSeen()">Mark all seen</button></div>
+            <div style="display:flex;align-items:end"><span class="pill" id="reconChangesCount">0 unseen</span></div>
+          </div>
+          <div id="reconChangesMsg" class="small mt8"></div>
+          <div style="overflow:auto"><table><thead><tr><th>When</th><th>Type</th><th>Change</th><th>Asset</th></tr></thead><tbody id="reconChangesBody"><tr><td colspan="4" class="muted">Select a project.</td></tr></tbody></table></div>
+        </div>
+      </section>
+
+      <section id="reports" class="section">
+        <div class="panel">
+          <h3>PDF Reports</h3>
+          <p class="small">Select a scan and download a PDF report containing summary, findings, evidence, impact, and remediation.</p>
+          <div class="row" style="max-width:700px">
+            <div><label class="small">Project</label><select id="reportProjectSelect" onchange="loadScansForReport()"></select></div>
+            <div><label class="small">Scan</label><select id="reportScanSelect"></select></div>
+            <div style="display:flex;align-items:end;gap:8px"><button class="btn" onclick="downloadReport()">Download Scan PDF</button><button class="btn secondary" onclick="downloadReportPack()">Download Report Pack (Project)</button></div>
+          </div>
+          <div id="reportMsg" class="small mt8"></div>
+        </div>
+        <div class="panel"><h3>Report Notes</h3><div class="notice small">PDF is generated from stored scan findings. For client delivery, manually validate high-impact findings and add screenshots/business-impact proof. Automated tools cannot guarantee 100% bug detection.</div></div>
+      </section>
+    </main>
+  </div>
+<script>
+const API = location.origin + '/api/v1';
+document.getElementById('apiBaseLabel').textContent = API;
+let projects = [];
+let selectedScanId = null;
+let selectedScanProjectId = null;
+let activeTab = 'dashboard';
+let scanPollTimer = null;
+let pollInFlight = false;
+let authProfilesCache = [];
+let targetsCache = [];
+let selectedAuthProfileIds = new Set();
+let policiesCache = [];
+let selectedBountyFindingId = null;
+const coverage = [
+  ['Recon / crawl / endpoints','Partial (W0)','Same-origin links/forms and referenced script-asset inventory; no external asset fetching'],
+  ['Headers & browser security','Implemented (basic)','CSP/HSTS/XFO/XCTO/Referrer/Permissions checks'],
+  ['Cookies/session flags','Implemented (basic)','Secure/HttpOnly/SameSite checks'],
+  ['CORS/method misconfig','Implemented (basic)','OPTIONS/Allow/ACAO checks'],
+  ['Sensitive exposure','Implemented (basic)','Common files like .env/.git/phpinfo/server-status'],
+  ['Open redirect','Implemented (basic)','Common redirect params tested'],
+  ['Reflected XSS (W2 deep)','Implemented','Context-aware payloads (HTML/attr/script/comment), POST forms, header reflection'],
+  ['SQLi (W2 deep)','Implemented','Expanded DBMS error signatures + boolean-based response differential'],
+  ['SSTI / CRLF / DOM hints (W2)','Implemented','Template arithmetic probe, CRLF header injection, DOM source/sink review'],
+  ['Auth/session/JWT (W3)','Implemented','Auth enforcement differential, cookie entropy/cache, JWT claims review'],
+  ['Advanced bug classes (W6)','Implemented','Bounded GET-only Host/cache indicators, inert prototype pollution/CSV/SSI canaries, JSONP/XSSI, GraphQL introspection-lite, passive OAuth checks'],
+  ['Auth profiles & role matrix (Phase 4)','Implemented','Manual headers/cookies/tokens or single bounded form login; authenticated same-origin crawl + anonymous/role differential (GET only)'],
+  ['IDOR/BOLA / BFLA (W3)','Implemented (heuristic)','Adjacent object ID, role-param & URL-override probes; manual ownership validation needed'],
+  ['SSRF/path traversal (W4)','Implemented (safe)','Same-origin marker/file GET indicators; raw sensitive content redacted'],
+  ['Upload/CSRF deep (W4)','Implemented (heuristic)','Upload accept review; benign cross-origin Origin POST probe without real form values'],
+  ['Business logic / HPP (W4)','Implemented (heuristic)','Numeric bound (-1/0) and duplicate-parameter GET differentials; manual validation required'],
+  ['Coverage / manual validation (W5)','Implemented','Per-scan phase coverage, confirm/false_positive/fixed status with notes, PDF includes validation status'],
+  ['TLS/certificate reporting','Partial','HTTP client validates TLS; no complete protocol/cipher audit in Web scan'],
+  ['API deep (OWASP API Top 10)','Implemented (safe)','OpenAPI discovery, BOLA, auth/BFLA, CORS, pagination limits, injection/SSRF (GET/OPTIONS only)'],
+  ['Network deep testing','Implemented (safe)','Passive banners, read-only HTTP HEAD, TLS cert/protocol/cipher audit on selected ports only'],
+];
+function renderCoverage(){ coverageBody.innerHTML = coverage.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join(''); }
+function showTab(tab, btn){
+  activeTab = tab;
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(tab).classList.add('active');
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const titles = {dashboard:['Dashboard','Overview of projects, scans, and findings'],projects:['Projects & Targets','Manage projects, targets, and scope notes'],scans:['Scans','Run authorized in-scope scans and track status'],findings:['Findings','Review detected issues and evidence'],coverage:['Coverage & Validation','Phase coverage, manual validation and remaining gaps'],bounty:['Bounty-ops','Policy snapshots, reportability gate, retest and report pack'],recon:['Recon (VDP-safe)','Bounded authorized recon with scope/rate/header guards'],reports:['Reports','Download PDF reports for completed scans']};
+  document.getElementById('pageTitle').textContent = titles[tab][0];
+  document.getElementById('pageSub').textContent = titles[tab][1];
+  if(tab==='dashboard') { loadDashboard(); scheduleScanPoll(800); }
+  if(tab==='projects') { loadProjects(); loadTargetsForView(); }
+  if(tab==='scans') { loadProjects().then(loadTargetsForScan).then(()=>Promise.all([loadScansForSelectedProject(), loadAuthProfiles(), loadPolicies()])).then(()=>scheduleScanPoll(600)); }
+  if(tab==='findings') loadFindings();
+  if(tab==='bounty') { loadProjects().then(()=>{ syncPolicyProject(); return loadPolicies(); }).then(loadPipeline); }
+  if(tab==='recon') { loadProjects().then(()=>{ syncReconProject(); loadPoliciesForRecon(); loadReconChanges(); }); }
+  if(tab==='reports') { loadProjects().then(loadScansForReport); }
+}
+function stopScanPoll(){ if(scanPollTimer){ clearTimeout(scanPollTimer); scanPollTimer = null; } }
+function scheduleScanPoll(delay = 1000){
+  stopScanPoll();
+  scanPollTimer = setTimeout(pollActiveScans, delay);
+}
+async function pollActiveScans(){
+  if(pollInFlight){ scheduleScanPoll(1000); return; }
+  const projectId = scanProjectSelect.value;
+  if(!projectId){ stopScanPoll(); return; }
+  pollInFlight = true;
+  try{
+    const scans = await api(`/projects/${projectId}/scans`);
+    if(activeTab === 'scans') renderScansTable(scans);
+    if(activeTab === 'dashboard') await loadDashboard();
+    if(selectedScanId && selectedScanProjectId === Number(projectId)){
+      await loadSelectedScanDetails();
+    }
+    await loadScansForReport();
+    const active = scans.some(s => s.status === 'queued' || s.status === 'running');
+    const ts = new Date().toLocaleTimeString();
+    if(active){
+      if(activeTab === 'scans' && scanMsg){
+        const cur = scans.find(s => s.id === selectedScanId);
+        if(cur) scanMsg.textContent = `LIVE: Scan #${cur.id} ${cur.status} - ${cur.progress}% (updated ${ts})`;
+      }
+      scheduleScanPoll(400);
+    } else {
+      stopScanPoll();
+      if(activeTab === 'scans'){
+        await loadScansForSelectedProject();
+        if(scanMsg) scanMsg.textContent = `Scan finished - status/progress updated (${ts}).`;
+      }
+      await loadDashboard();
+    }
+  }catch(e){
+    // transient errors during scan execution: retry gently
+    scheduleScanPoll(2000);
+  }finally{
+    pollInFlight = false;
+  }
+}
+async function api(path, opts={}){
+  const res = await fetch(API + path, {headers:{'Content-Type':'application/json'}, ...opts});
+  const text = await res.text();
+  let data; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if(!res.ok){
+    const detail = (data && data.detail) ? data.detail : (typeof data==='string'?data:('Request failed: '+res.status));
+    const err = new Error(`HTTP ${res.status}: ${typeof detail==='string'?detail:JSON.stringify(detail)}`);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+function friendlyError(e){
+  const raw = String(e && e.message || e);
+  if(/resolves to a private\/local address/i.test(raw)){
+    return raw + ' | Fix: tick "Allow private/local address for this authorized lab target" in the Scans tab (or enable private/lab on the target) and click Start Scan again.';
+  }
+  if(/Invalid scope path/i.test(raw)){
+    return raw + ' | Fix: use absolute path prefixes only, e.g. /, /api, /api/* (no full URLs or "..").';
+  }
+  if(/Explicit authorization confirmation/i.test(raw)){
+    return raw + ' | Fix: tick the authorization confirmation checkbox first.';
+  }
+  if(/explicit list of TCP ports|limited to .* explicitly selected ports/i.test(raw)){
+    return raw + ' | Fix: enter 1-10 unique TCP ports, e.g. 3000 or 80,443.';
+  }
+  if(/at most 4 auth profiles/i.test(raw)){
+    return raw + ' | Fix: select no more than 4 auth profiles for one scan.';
+  }
+  if(/login_url must be on the exact target origin|login_url is outside/i.test(raw)){
+    return raw + ' | Fix: set the form-login URL to the exact same scheme, host and port as the selected target.';
+  }
+  return raw;
+}
+function normalizePathList(raw){
+  const out = [];
+  for(let part of String(raw||'').split(',')){
+    part = part.trim();
+    if(!part) continue;
+    try { if(/^https?:\/\//i.test(part)) part = new URL(part).pathname; } catch {}
+    if(part.endsWith('/*')) part = part.slice(0,-2);
+    if(!part.startsWith('/')) part = '/' + part;
+    part = part.replace(/\/+$/,'') || '/';
+    if(!out.includes(part)) out.push(part);
+  }
+  return out;
+}
+function isPrivateHost(url){
+  try {
+    const h = new URL(url).hostname.toLowerCase();
+    return h==='localhost' || h==='127.0.0.1' || h==='::1' || h.startsWith('10.') || h.startsWith('192.168.')
+      || /^172\.(1[6-9]|2\d|3[01])\./.test(h);
+  } catch { return false; }
+}
+function esc(s){ return (s??'').toString().replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'); }
+function sevBadge(sev){ sev=(sev||'info').toLowerCase(); return `<span class="badge sev-${esc(sev)}">${esc(sev)}</span>`; }
+function statusBadge(st){ st=(st||'').toLowerCase(); return `<span class="status ${esc(st)}">${esc(st)}</span>`; }
+function fmtDate(s){ if(!s) return '-'; try { return new Date(s).toLocaleString(); } catch { return s; } }
+async function loadDashboard(){
+  try{
+    const d = await api('/dashboard/stats');
+    statProjects.textContent = d.total_projects; statTargets.textContent = d.total_targets; statScans.textContent = d.total_scans; statFindings.textContent = d.total_findings;
+    const order=['critical','high','medium','low','info'];
+    const parts = order.filter(k=>d.by_severity[k]).map(k=>`${k.toUpperCase()}: <b>${d.by_severity[k]}</b>`);
+    severityBreakdown.innerHTML = parts.length ? parts.join(' &nbsp; | &nbsp; ') : 'No findings yet.';
+    recentScansBody.innerHTML = d.recent_scans.length ? d.recent_scans.map(s=>`<tr><td>#${s.id}</td><td>${esc(s.scan_type)}</td><td>${statusBadge(s.status)}</td><td>${esc(s.progress||0)}%</td><td>${esc((s.summary||'-').slice(0,80))}</td><td>${s.status==='completed'?`<a href="${API}/reports/scan/${s.id}/pdf" target="_blank">PDF</a>`:'-'}</td></tr>`).join('') : '<tr><td colspan="6" class="muted">No scans yet.</td></tr>';
+    recentFindingsList.innerHTML = d.recent_findings.length ? '<ul>' + d.recent_findings.map(f=>`<li>${sevBadge(f.severity)} <b>${esc(f.title)}</b> <span class="muted">(${esc(f.category||'')})</span></li>`).join('') + '</ul>' : 'No findings yet.';
+  }catch(e){ console.error(e); }
+}
+async function loadProjects(){
+  projects = await api('/projects/');
+  const opts = projects.map(p=>`<option value="${p.id}">#${p.id} - ${esc(p.name)}</option>`).join('');
+  for(const id of ['targetProjectSelect','viewProjectSelect','scanProjectSelect','reportProjectSelect','policyProjectSelect','pipelineProjectSelect','reconProjectSelect']){
+    const el = document.getElementById(id); if(!el) continue; const prev = el.value; el.innerHTML = opts || '<option value="">No projects</option>'; if(prev && [...el.options].some(o=>o.value===prev)) el.value = prev;
+  }
+  const body = document.getElementById('projectsBody');
+  if(!projects.length){ body.innerHTML = '<tr><td colspan="6" class="muted">No projects yet.</td></tr>'; return; }
+  const rows = [];
+  for(const p of projects){
+    let tcount='-'; try { const t = await api(`/projects/${p.id}/targets`); tcount=t.length; } catch {}
+    rows.push(`<tr><td>#${p.id}</td><td>${esc(p.name)}</td><td>${esc(p.client_name||'-')}</td><td>${tcount}</td><td>${fmtDate(p.created_at)}</td><td><button class="btn secondary" onclick="selectProject(${p.id})">Select</button></td></tr>`);
+  }
+  body.innerHTML = rows.join('');
+}
+function selectProject(id){
+  for(const sel of ['targetProjectSelect','viewProjectSelect','scanProjectSelect','reportProjectSelect','policyProjectSelect','pipelineProjectSelect','reconProjectSelect']){ const el=document.getElementById(sel); if([...el.options].some(o=>o.value==String(id))) el.value=String(id); }
+  document.getElementById('scanTargetSelect').innerHTML='<option value="">Loading...</option>';
+  loadTargetsForView(); loadTargetsForScan(); loadScansForSelectedProject(); loadScansForReport(); loadAuthProfiles(); loadPolicies(); loadPipeline();
+}
+function onScanProjectChange(){
+  document.getElementById('scanTargetSelect').innerHTML='<option value="">Loading...</option>';
+  targetsCache = [];
+  selectedAuthProfileIds = new Set();
+  loadTargetsForScan(); loadAuthProfiles(); loadPolicies();
+}
+function syncPrivateCheckbox(){
+  const t = targetsCache.find(x=>String(x.id)===String(scanTargetSelect.value));
+  document.getElementById('scanAllowPrivate').checked = !!(t && t.allow_out_of_scope);
+}
+async function createProject(){
+  const name = projectName.value.trim(); if(!name) return alert('Project name is required');
+  await api('/projects/', {method:'POST', body: JSON.stringify({name, client_name: clientName.value.trim(), description: projectDesc.value.trim()})});
+  projectName.value=''; clientName.value=''; projectDesc.value=''; await loadProjects(); await loadDashboard();
+}
+async function addTarget(){
+  const projectId = targetProjectSelect.value;
+  const msg = document.getElementById('targetMsg');
+  if(!projectId){ msg.textContent='Create/select a project first.'; return; }
+  const base_url = targetUrl.value.trim();
+  if(!base_url){ msg.textContent='Target URL is required (e.g. http://127.0.0.1:3000).'; return; }
+  msg.textContent='Adding target...';
+  try{
+    const t = await api(`/projects/${projectId}/targets`, {method:'POST', body: JSON.stringify({name: targetName.value.trim(), base_url, scope_notes: targetScopeNotes.value.trim(), allow_out_of_scope: allowPrivate.checked})});
+    targetName.value=''; targetUrl.value=''; targetScopeNotes.value='';
+    msg.textContent = `Target #${t.id} added (${t.base_url}). Private/local permission: ${t.allow_out_of_scope?'ON':'OFF'}.`;
+    await loadProjects(); await loadTargetsForView(); await loadTargetsForScan(); await loadDashboard();
+  }catch(e){ msg.textContent = 'Error: ' + friendlyError(e); }
+}
+async function loadTargetsForView(){
+  const projectId = viewProjectSelect.value; const body = targetsBody;
+  if(!projectId){ body.innerHTML='<tr><td colspan="6" class="muted">Select a project.</td></tr>'; return; }
+  const targets = await api(`/projects/${projectId}/targets`);
+  body.innerHTML = targets.length ? targets.map(t=>`<tr><td>#${t.id}</td><td>${esc(t.name||'-')}</td><td>${esc(t.base_url)}</td><td>${esc(t.scope_notes||'-')}</td><td>${t.allow_out_of_scope?'Yes':'No'}</td><td>${fmtDate(t.created_at)}</td></tr>`).join('') : '<tr><td colspan="6" class="muted">No targets yet.</td></tr>';
+}
+async function loadTargetsForScan(){
+  const projectId = scanProjectSelect.value; const sel = scanTargetSelect;
+  if(!projectId){ targetsCache=[]; sel.innerHTML='<option value="">No project</option>'; return; }
+  const targets = await api(`/projects/${projectId}/targets`);
+  if(String(projectId) !== String(scanProjectSelect.value)) return;
+  targetsCache = targets;
+  const prev = sel.value;
+  sel.innerHTML = targets.length ? targets.map(t=>`<option value="${t.id}">#${t.id} - ${esc(t.base_url)} ${t.allow_out_of_scope?'[private allowed]':'[public only]'}</option>`).join('') : '<option value="">No targets</option>';
+  if(prev && [...sel.options].some(o=>o.value===prev)) sel.value = prev;
+  syncPrivateCheckbox();
+}
+function toggleAuthModeFields(){
+  const manual = document.getElementById('authProfileMode').value === 'manual';
+  document.getElementById('authManualFields').style.display = manual ? '' : 'none';
+  document.getElementById('authLoginFields').style.display = manual ? 'none' : '';
+  document.getElementById('authFormCreds').style.display = manual ? 'none' : '';
+}
+function parseHeaderLine(raw){
+  const out = {};
+  if(raw && raw.includes(':')){ const i = raw.indexOf(':'); out[raw.slice(0,i).trim()] = raw.slice(i+1).trim(); }
+  return out;
+}
+function parseCookieLine(raw){
+  const out = {};
+  if(raw){ raw.split(';').forEach(p=>{ const i=p.indexOf('='); if(i>0) out[p.slice(0,i).trim()] = p.slice(i+1).trim(); }); }
+  return out;
+}
+async function createAuthProfile(){
+  const projectId = scanProjectSelect.value; if(!projectId) return alert('Create/select a project first');
+  const mode = document.getElementById('authProfileMode').value;
+  const msg = document.getElementById('authProfileMsg');
+  const payload = {
+    name: document.getElementById('authProfileName').value.trim(),
+    role: document.getElementById('authProfileRole').value.trim() || 'user',
+    mode,
+    notes: 'Created in authorized BugHunter Pro workspace',
+  };
+  if(payload.name.length < 2){ msg.textContent='Error: auth profile name must be 2-120 characters.'; return; }
+  if(mode === 'manual'){
+    payload.headers = parseHeaderLine(document.getElementById('authHeader').value.trim());
+    payload.cookies = parseCookieLine(document.getElementById('authCookies').value.trim());
+    if(!Object.keys(payload.headers).length && !Object.keys(payload.cookies).length && !document.getElementById('authBearer').value.trim()){
+      msg.textContent='Error: manual profile needs at least one header, cookie, or bearer token.'; return;
+    }
+    if(document.getElementById('authBearer').value.trim()) payload.bearer_token = document.getElementById('authBearer').value.trim();
+  } else {
+    payload.login_url = document.getElementById('authLoginUrl').value.trim();
+    payload.username_field = document.getElementById('authUserField').value.trim();
+    payload.password_field = document.getElementById('authPassField').value.trim();
+    payload.username = document.getElementById('authUsername').value;
+    payload.password = document.getElementById('authPassword').value;
+    payload.csrf_field = document.getElementById('authCsrfField').value.trim();
+    if(!payload.login_url || !payload.username_field || !payload.password_field){
+      msg.textContent='Error: form-login profile requires login URL, username field, and password field.'; return;
+    }
+    const target = targetsCache.find(t=>String(t.id)===String(scanTargetSelect.value));
+    if(target){
+      try{
+        const a = new URL(payload.login_url), b = new URL(target.base_url);
+        if(a.protocol!==b.protocol || a.host!==b.host){ msg.textContent='Error: login URL must use the exact same scheme, host, and port as the selected target.'; return; }
+      }catch{ msg.textContent='Error: login URL must be a valid http(s) URL.'; return; }
+    }
+  }
+  try{
+    await api(`/projects/${projectId}/auth-profiles`, {method:'POST', body:JSON.stringify(payload)});
+    for(const id of ['authProfileName','authHeader','authCookies','authBearer','authLoginUrl','authUserField','authPassField','authUsername','authPassword','authCsrfField']){ const el=document.getElementById(id); if(el) el.value=''; }
+    msg.textContent = 'Auth profile saved. Secret values are hidden in all read APIs.';
+    await loadAuthProfiles();
+  }catch(e){ msg.textContent = 'Error: ' + friendlyError(e); }
+}
+async function loadAuthProfiles(){
+  const projectId = scanProjectSelect.value;
+  const body = document.getElementById('authProfilesBody');
+  const picker = document.getElementById('scanAuthProfiles');
+  if(!projectId){ body.innerHTML='<tr><td colspan="7" class="muted">Select a project.</td></tr>'; picker.textContent='No project selected.'; return; }
+  try{
+    authProfilesCache = await api(`/projects/${projectId}/auth-profiles`);
+    const targetId = scanTargetSelect.value;
+    body.innerHTML = authProfilesCache.length ? authProfilesCache.map(p=>{
+      const secretInfo = [p.has_password?'password':'', p.has_bearer_token?'bearer':'', ...p.header_names.map(h=>'hdr:'+h), ...p.cookie_names.map(c=>'cookie:'+c)].filter(Boolean).join(', ') || 'none';
+      return `<tr><td>#${p.id}</td><td>${esc(p.name)}</td><td>${esc(p.role)}</td><td>${esc(p.mode)}</td><td>${esc(secretInfo)}</td><td>${fmtDate(p.created_at)}</td><td class="links"><a onclick="verifyAuthProfile(${p.id})">Verify</a> | <a onclick="deleteAuthProfile(${p.id})">Delete</a></td></tr>`;
+    }).join('') : '<tr><td colspan="7" class="muted">No auth profiles yet.</td></tr>';
+    const validIds = new Set(authProfilesCache.map(p=>p.id));
+    selectedAuthProfileIds = new Set([...selectedAuthProfileIds].filter(id=>validIds.has(id)));
+    picker.innerHTML = authProfilesCache.length ? authProfilesCache.map(p=>`<label style="display:inline-block;margin-right:14px"><input type="checkbox" style="width:auto;margin-right:5px" value="${p.id}" ${selectedAuthProfileIds.has(p.id)?'checked':''} ${(!selectedAuthProfileIds.has(p.id) && selectedAuthProfileIds.size>=4)?'disabled':''} onchange="syncAuthProfileSelection()">#${p.id} ${esc(p.name)} (${esc(p.role)})</label>`).join('') + (selectedAuthProfileIds.size>=4?' <span class="muted">(max 4 profiles per scan)</span>':'') : 'No auth profiles saved for this project.';
+  }catch(e){ body.textContent = 'Error loading auth profiles: ' + e.message; }
+}
+function syncAuthProfileSelection(){
+  selectedAuthProfileIds = new Set([...document.querySelectorAll('#scanAuthProfiles input[type=checkbox]:checked')].map(el=>Number(el.value)));
+}
+async function deleteAuthProfile(id){
+  if(!confirm('Delete auth profile #' + id + '?')) return;
+  try{
+    selectedAuthProfileIds.delete(id);
+    await api(`/projects/${scanProjectSelect.value}/auth-profiles/${id}`, {method:'DELETE'});
+    await loadAuthProfiles();
+    document.getElementById('authProfileMsg').textContent = `Auth profile #${id} deleted.`;
+  }catch(e){ alert('Could not delete auth profile: ' + e.message); }
+}
+async function verifyAuthProfile(id){
+  const targetId = scanTargetSelect.value;
+  if(!targetId) return alert('Select a target first');
+  const msg = document.getElementById('authProfileMsg');
+  msg.textContent = 'Verifying auth profile #' + id + ' (bounded login + GET)...';
+  try{
+    const r = await api(`/projects/${scanProjectSelect.value}/auth-profiles/${id}/verify`, {method:'POST', body:JSON.stringify({target_id:Number(targetId)})});
+    msg.textContent = `Profile #${id}: ${r.verified?'session verified':'session NOT confirmed'} | HTTP ${r.http_status} | login HTTP ${r.login_status??'n/a'} | cookies: ${(r.session_cookie_names||[]).join(', ')||'none'} | ${r.note}`;
+  }catch(e){ msg.textContent = 'Verify error: ' + friendlyError(e); }
+}
+async function launchScan(){
+  const projectId = scanProjectSelect.value; const targetId = scanTargetSelect.value; const scanType = document.getElementById('scanType').value; const msg = scanMsg;
+  if(!projectId || !targetId) return alert('Select project and target first');
+  if(!document.getElementById('scanAuthorizationConfirmed').checked) return alert('Confirm that you own this exact target or have explicit permission to scan it.');
+  syncAuthProfileSelection();
+  if(selectedAuthProfileIds.size > 4){ msg.textContent='Select at most 4 auth profiles per scan.'; return; }
+  const target = targetsCache.find(t=>String(t.id)===String(targetId));
+  const allowPrivate = document.getElementById('scanAllowPrivate').checked;
+  try{
+    if(target && isPrivateHost(target.base_url) && allowPrivate && !target.allow_out_of_scope){
+      msg.textContent = 'Saving explicit private/lab permission on target...';
+      await api(`/projects/${projectId}/targets/${targetId}`, {method:'PATCH', body: JSON.stringify({allow_out_of_scope:true})});
+      target.allow_out_of_scope = true;
+      await loadTargetsForView();
+    }
+  }catch(e){ msg.textContent = 'Error: ' + friendlyError(e); return; }
+  if(target && isPrivateHost(target.base_url) && !target.allow_out_of_scope){
+    msg.textContent = 'Private/local target blocked by default. For an authorized lab, tick "Allow private/local address for this authorized lab target" and click Start Scan again (the permission is saved on the target).';
+    return;
+  }
+  const authHeader = (document.getElementById('scanAuthHeader').value||'').trim();
+  const cookiesRaw = (document.getElementById('scanCookies').value||'').trim();
+  const includePaths = normalizePathList(document.getElementById('scanIncludePaths').value);
+  const excludePaths = normalizePathList(document.getElementById('scanExcludePaths').value);
+  const headers = {};
+  if(authHeader.includes(':')) { const i=authHeader.indexOf(':'); headers[authHeader.slice(0,i).trim()] = authHeader.slice(i+1).trim(); }
+  const cookies = {};
+  if(cookiesRaw){ cookiesRaw.split(';').forEach(p=>{ const i=p.indexOf('='); if(i>0) cookies[p.slice(0,i).trim()] = p.slice(i+1).trim(); }); }
+  const policyId = (document.getElementById('scanPolicySelect')||{}).value;
+  const config = { auth: { headers, cookies }, scope: { include_paths: includePaths, exclude_paths: excludePaths }, crawl: { max_pages: 30 },
+    auth_profile_ids: [...selectedAuthProfileIds], role_matrix: document.getElementById('scanRoleMatrix').checked, auth_max_pages: 20,
+    w6_enabled: document.getElementById('scanW6Enabled').checked };
+  if(policyId) config.policy_snapshot_id = Number(policyId);
+  if(scanType === 'network'){
+    const rawPorts = (document.getElementById('networkPorts').value||'').split(/[\s,]+/).map(s=>s.trim()).filter(Boolean);
+    const ports = rawPorts.map(Number);
+    if(!ports.length || ports.length > 10 || ports.some(p=>!Number.isInteger(p)||p<1||p>65535) || new Set(ports).size !== ports.length){
+      msg.textContent = 'Network VAPT requires 1-10 unique TCP ports (1-65535), e.g. 3000 or 80,443.';
+      return;
+    }
+    config.network = { ports };
+  }
+  const scopeNote = (includePaths.length && !includePaths.includes('/'))
+    ? ' Note: include paths are a strict allowlist; add / if the root page must be crawled.'
+    : '';
+  msg.textContent = 'Starting scan...' + (includePaths.length || excludePaths.length ? ` Scope paths: include=${JSON.stringify(includePaths)}, exclude=${JSON.stringify(excludePaths)}.` : '') + scopeNote;
+  try{
+    const scan = await api(`/projects/${projectId}/scans`, {method:'POST', body: JSON.stringify({target_id:Number(targetId), scan_type:scanType, profile:'safe', authorization_confirmed:true, config})});
+    msg.textContent = `Scan #${scan.id} started (${scan.scan_type}). Live progress updates automatically...`;
+    selectedScanId = scan.id; selectedScanProjectId = Number(projectId);
+    await loadScansForSelectedProject(); await loadTargetsForScan(); await loadDashboard();
+    scheduleScanPoll(500);
+  }catch(e){ msg.textContent = 'Error: ' + friendlyError(e); }
+}
+function renderScansTable(scans){
+  const projectId = scanProjectSelect.value;
+  scansBody.innerHTML = scans.length ? scans.map(s=>`<tr><td>#${s.id}</td><td>#${s.target_id}</td><td>${esc(s.scan_type)}</td><td>${statusBadge(s.status)}</td><td style="min-width:120px"><div class="progress"><div style="width:${Math.max(0,Math.min(100,s.progress||0))}%"></div></div><div class="small">${esc(s.progress||0)}%</div></td><td>${s.findings_count}</td><td title="${esc(s.error||s.summary||'')}">${esc((s.error?('Error: '+s.error):(s.summary||'-')).slice(0,90))}</td><td>${fmtDate(s.created_at)}</td><td class="links"><a onclick="selectScan(${projectId},${s.id})">Details</a> | <a onclick="viewScanFindings(${s.id})">Findings</a>${s.status==='completed' ? ` | <a href="${API}/reports/scan/${s.id}/pdf" target="_blank">PDF</a>` : ''}</td></tr>`).join('') : '<tr><td colspan="9" class="muted">No scans yet.</td></tr>';
+}
+async function loadScansForSelectedProject(){
+  const projectId = scanProjectSelect.value;
+  if(!projectId){ scansBody.innerHTML='<tr><td colspan="9" class="muted">Select a project.</td></tr>'; return; }
+  const scans = await api(`/projects/${projectId}/scans`);
+  renderScansTable(scans);
+}
+async function selectScan(projectId, scanId){ selectedScanId = scanId; selectedScanProjectId = projectId; await loadSelectedScanDetails(); scheduleScanPoll(700); }
+async function loadSelectedScanDetails(){
+  const projectId = selectedScanProjectId || scanProjectSelect.value;
+  const scanId = selectedScanId;
+  if(!projectId || !scanId){ scanMsg.textContent = 'Select a scan first (click Details).'; return; }
+  selectedScanLabel.textContent = `#${scanId} (project #${projectId})`;
+  try{
+    const logs = await api(`/projects/${projectId}/scans/${scanId}/logs`);
+    scanLogs.innerHTML = logs.length ? logs.map(l=>`<div><span class="muted">${esc(fmtDate(l.created_at))}</span> [${esc(l.level)}] ${esc(l.message)}</div>`).join('') : 'No logs.';
+    const eps = await api(`/projects/${projectId}/scans/${scanId}/endpoints`);
+    scanEndpoints.innerHTML = eps.length ? eps.map(e=>`<div><span class="pill">${esc(e.method)}</span>${esc(e.url)} <span class="muted">(${esc(e.source)})</span></div>`).join('') : 'No endpoints/pages captured.';
+  }catch(e){ scanLogs.textContent = 'Error loading details: '+e.message; }
+}
+async function viewScanFindings(scanId){ showTab('findings', document.querySelector('.nav button[data-tab="findings"]')); findingScanId.value = scanId; await loadFindings(); }
+async function loadFindings(){
+  const scanId = findingScanId.value.trim(); const sev = findingSeverity.value; const params = new URLSearchParams();
+  if(scanId) params.set('scan_id', scanId); if(sev) params.set('severity', sev);
+  const items = await api('/findings/' + (params.toString()?`?${params.toString()}`:''));
+  findingsBody.innerHTML = items.length ? items.map(f=>`<tr onclick="showFindingById(${f.id})" style="cursor:pointer"><td>#${f.id}</td><td>${sevBadge(f.severity)}</td><td>${esc(f.title)}</td><td>${esc(f.category||'-')}</td><td>${esc((f.affected_url||'-').slice(0,70))}</td><td>#${f.scan_id}</td></tr>`).join('') : '<tr><td colspan="6" class="muted">No findings found.</td></tr>';
+  window._findings = items; if(items[0]) showFinding(items[0]); else findingDetails.innerHTML='No findings.';
+}
+function showFindingById(id){ const f = (window._findings||[]).find(x=>x.id===id); if(f) showFinding(f); }
+function showFinding(f){
+  findingDetails.innerHTML = `<div style="display:grid;grid-template-columns:170px 1fr;gap:8px">
+    <div class="muted">Title</div><div><b>${esc(f.title)}</b></div>
+    <div class="muted">Severity / CVSS</div><div>${sevBadge(f.severity)} &nbsp; CVSS: ${esc(f.cvss)} &nbsp; <span class="pill">${esc(f.confidence||'-')}</span></div>
+    <div class="muted">Category / OWASP</div><div>${esc(f.category||'-')} ${f.owasp_category?`<span class="muted">(${esc(f.owasp_category)})</span>`:''}</div>
+    <div class="muted">Affected URL</div><div style="word-break:break-word">${esc(f.affected_url||'-')}</div>
+    <div class="muted">Method / Parameter</div><div>${esc(f.method||'GET')} / ${esc(f.parameter||'-')}</div>
+    <div class="muted">Payload</div><div><code>${esc(f.payload||'-')}</code></div>
+    <div class="muted">Evidence</div><div style="white-space:pre-wrap">${esc(f.evidence||'-')}</div>
+    <div class="muted">Request Evidence</div><div style="white-space:pre-wrap">${esc(f.request_evidence||'-')}</div>
+    <div class="muted">Response Evidence</div><div style="white-space:pre-wrap">${esc(f.response_evidence||'-')}</div>
+    <div class="muted">Impact</div><div>${esc(f.impact||'-')}</div>
+    <div class="muted">Remediation</div><div>${esc(f.remediation||'-')}</div>
+    <div class="muted">Reproduction</div><div style="white-space:pre-wrap">${esc(f.reproduction||'-')}</div>
+    <div class="muted">Manual Validation</div><div>
+      <select id="findingStatus" style="max-width:180px">${['open','confirmed','false_positive','fixed'].map(s=>`<option value="${s}" ${(f.status||'open')===s?'selected':''}>${s}</option>`).join('')}</select>
+      <input id="findingValidationNote" placeholder="Validation note (optional)" value="${esc(f.validation_note||'')}" style="max-width:420px;margin-left:8px" />
+      <button class="btn secondary" style="margin-left:8px" onclick="saveFindingValidation(${f.id})">Save Validation</button>
+    </div>
+  </div>`;
+}
+async function saveFindingValidation(id){
+  try{
+    const status=document.getElementById('findingStatus').value;
+    const validation_note=document.getElementById('findingValidationNote').value;
+    const updated=await api(`/findings/${id}`,{method:'PATCH',body:JSON.stringify({status,validation_note})});
+    const idx=(window._findings||[]).findIndex(x=>x.id===id);
+    if(idx>=0) window._findings[idx]=updated;
+    showFinding(updated);
+    await loadCoverage();
+  }catch(e){ alert('Could not save validation: '+e.message); }
+}
+async function loadCoverage(){
+  const scanId=document.getElementById('coverageScanId').value.trim();
+  if(!scanId){ document.getElementById('scanCoverageBody').textContent='Enter a scan ID first.'; return; }
+  try{
+    const c=await api(`/coverage/scan/${scanId}`);
+    const ph=c.phases.map(p=>`<tr><td>${esc(p.phase)}</td><td>${esc(p.name)}</td><td>${p.executed?'Executed':'Not executed'}</td><td>${esc(p.notes||p.probes+' probes')}</td></tr>`).join('');
+    const priority=c.manual_validation.priority_review.map(f=>`#${f.id} ${esc(f.severity.toUpperCase())} ${esc(f.title)}`).join('<br/>')||'None';
+    document.getElementById('scanCoverageBody').innerHTML=`
+      <p><b>Scan #${c.scan_id}</b> (${esc(c.scan_type)}, ${esc(c.scan_status)}, ${c.progress}%) &middot; Web phases: ${esc(c.web_phase_execution)} &middot; Auth/role matrix: ${c.auth_phase_execution?'Executed':'Not executed'} &middot; Findings: ${c.findings_total}</p>
+      <p class="notice">${esc(c.assurance)}</p>
+      <p><b>Manual validation:</b> ${c.manual_validation.reviewed} reviewed / ${c.findings_total} (${c.manual_validation.percent_reviewed}%), ${c.manual_validation.pending} pending &middot;
+      Open: ${c.findings_by_status.open}, Confirmed: ${c.findings_by_status.confirmed}, False positive: ${c.findings_by_status.false_positive}, Fixed: ${c.findings_by_status.fixed}</p>
+      <p><b>Priority manual review:</b><br/>${priority}</p>
+      <table><thead><tr><th>Phase</th><th>Area</th><th>Execution</th><th>Notes</th></tr></thead><tbody>${ph}</tbody></table>
+      <p class="mt8"><b>Remaining gaps:</b><br/>${c.remaining_gaps.map(g=>'&bull; '+esc(g)).join('<br/>')}</p>`;
+  }catch(e){ document.getElementById('scanCoverageBody').textContent='Error loading coverage: '+e.message; }
+}
+async function renderCapabilityMatrix(){
+  try{
+    const c=await api('/coverage/matrix');
+    document.getElementById('capabilityBody').innerHTML=c.capability_matrix.map(r=>`<tr><td>${esc(r.id)}</td><td>${esc(r.area)}</td><td>${esc(r.status)}</td><td>${esc(r.limitations)}</td></tr>`).join('');
+  }catch{}
+}
+async function loadScansForReport(){
+  const projectId = reportProjectSelect.value; if(!projectId){ reportScanSelect.innerHTML='<option>No project</option>'; return; }
+  const scans = await api(`/projects/${projectId}/scans`);
+  reportScanSelect.innerHTML = scans.length ? scans.map(s=>`<option value="${s.id}">#${s.id} - ${esc(s.scan_type)} - ${esc(s.status)} (${s.findings_count} findings)</option>`).join('') : '<option value="">No scans</option>';
+}
+function downloadReport(){ const scanId = reportScanSelect.value; if(!scanId) return alert('Select a scan first'); window.open(`${API}/reports/scan/${scanId}/pdf`, '_blank'); }
+async function refreshAll(){ await loadDashboard(); await loadProjects(); try{await loadTargetsForView();}catch{} try{await loadTargetsForScan(); await Promise.all([loadScansForSelectedProject(), loadAuthProfiles()]);}catch{} try{await loadScansForReport();}catch{} try{await loadFindings();}catch{} }
+renderCoverage(); renderCapabilityMatrix(); refreshAll().then(()=>scheduleScanPoll(600));
+
+async function downloadReport(){
+  const projectId = reportProjectSelect.value; const scanId = reportScanSelect.value; const msg = reportMsg;
+  if(!projectId || !scanId){ msg.textContent='Select project and scan first.'; return; }
+  msg.textContent = 'Generating/downloading PDF...';
+  try {
+    const res = await fetch(`${API}/reports/scan/${scanId}/pdf`);
+    if(!res.ok){ const t=await res.text(); throw new Error(t||('HTTP '+res.status)); }
+    const blob = await res.blob(); const url = URL.createObjectURL(blob); const a = document.createElement('a');
+    a.href = url; a.download = `bughunter_scan_${scanId}_report.pdf`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    msg.textContent = `Downloaded report for scan #${scanId}.`;
+  } catch(e) { msg.textContent = 'Error: ' + e.message; }
+}
+
+function syncPolicyProject(){ const v=(scanProjectSelect&&scanProjectSelect.value)||(reportProjectSelect&&reportProjectSelect.value); if(v){ const a=document.getElementById('policyProjectSelect'); const b=document.getElementById('pipelineProjectSelect'); if(a&&[...a.options].some(o=>o.value===v)) a.value=v; if(b&&[...b.options].some(o=>o.value===v)) b.value=v; } }
+function syncReconProject(){ const v=(scanProjectSelect&&scanProjectSelect.value)||(reportProjectSelect&&reportProjectSelect.value); const r=document.getElementById('reconProjectSelect'); if(r&&v&&[...r.options].some(o=>o.value===v)) r.value=v; loadPoliciesForRecon(); loadReconResults(); loadReconChanges(); }
+function selectedPolicyProjectId(){ return document.getElementById('policyProjectSelect')?.value || document.getElementById('pipelineProjectSelect')?.value || scanProjectSelect.value || ''; }
+async function loadPolicies(){
+  const projectId = selectedPolicyProjectId();
+  const sel = document.getElementById('policySelect');
+  const scanSel = document.getElementById('scanPolicySelect');
+  const reportSel = document.getElementById('reportPolicySelect');
+  const body = document.getElementById('policiesBody');
+  if(!projectId){ if(body) body.innerHTML='<tr><td colspan="5" class="muted">Select a project.</td></tr>'; return; }
+  try{
+    policiesCache = await api(`/bounty/policies?project_id=${projectId}`);
+    const opts = '<option value="">No policy snapshot (manual scope responsibility)</option>' + policiesCache.map(p=>`<option value="${p.id}">#${p.id} ${esc(p.name)} v${p.version}</option>`).join('');
+    if(sel) sel.innerHTML = '<option value="">Select policy...</option>' + policiesCache.map(p=>`<option value="${p.id}">#${p.id} ${esc(p.name)} v${p.version}</option>`).join('');
+    if(scanSel){ const prev=scanSel.value; scanSel.innerHTML=opts; if(prev&&[...scanSel.options].some(o=>o.value===prev)) scanSel.value=prev; }
+    if(reportSel){ const prev=reportSel.value; reportSel.innerHTML='<option value="0">No policy linked</option>' + policiesCache.map(p=>`<option value="${p.id}">#${p.id} ${esc(p.name)} v${p.version}</option>`).join(''); if(prev&&[...reportSel.options].some(o=>o.value===prev)) reportSel.value=prev; }
+    const reconSel = document.getElementById('reconPolicySelect');
+    if(reconSel){ const prev=reconSel.value; reconSel.innerHTML='<option value="">No policy snapshot (project target scope only)</option>' + policiesCache.map(p=>`<option value="${p.id}">#${p.id} ${esc(p.name)} v${p.version}</option>`).join(''); if(prev&&[...reconSel.options].some(o=>o.value===prev)) reconSel.value=prev; }
+    if(body) body.innerHTML = policiesCache.length ? policiesCache.map(p=>`<tr><td>#${p.id}</td><td>${esc(p.name)}</td><td>v${p.version}</td><td>${esc((p.allowed_hosts||[]).join(', '))}</td><td>${p.automated_scanning_allowed?'yes':'no'}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">No policies.</td></tr>';
+  }catch(e){ if(body) body.innerHTML=`<tr><td colspan="5" class="danger">Error: ${esc(e.message)}</td></tr>`; }
+}
+async function createPolicy(){
+  const msg = document.getElementById('policyMsg');
+  const projectId = selectedPolicyProjectId();
+  if(!projectId){ msg.textContent='Select a project first.'; return; }
+  const hosts = (document.getElementById('policyAllowedHosts').value||'').split(',').map(s=>s.trim()).filter(Boolean);
+  if(!hosts.length){ msg.textContent='Error: provide at least one allowed host (e.g. 127.0.0.1 or *.example.com).'; return; }
+  const payload = {
+    project_id:Number(projectId),
+    name: document.getElementById('policyName').value.trim(),
+    program_url: document.getElementById('policyProgramUrl').value.trim(),
+    allowed_hosts: hosts,
+    in_scope_paths: normalizePathList(document.getElementById('policyIncludePaths').value),
+    out_of_scope_paths: normalizePathList(document.getElementById('policyExcludePaths').value),
+    automated_scanning_allowed: document.getElementById('policyAutoAllowed').checked,
+    max_requests_per_minute: Number(document.getElementById('policyRpm').value||0),
+    rules_of_engagement: document.getElementById('policyRules').value.trim(),
+    evidence_requirements: document.getElementById('policyEvidenceReq').value.trim(),
+  };
+  try{
+    const p = await api('/bounty/policies', {method:'POST', body: JSON.stringify(payload)});
+    msg.textContent = `Saved policy #${p.id} ${p.name} v${p.version}.`;
+    await loadPolicies();
+  }catch(e){ msg.textContent = 'Error: ' + friendlyError(e); }
+}
+async function checkPolicyUrl(){
+  const pid = document.getElementById('policySelect').value;
+  const url = document.getElementById('policyCheckUrl').value.trim();
+  const box = document.getElementById('policyCheckResult');
+  if(!pid || !url){ box.textContent='Select a policy and enter a URL.'; return; }
+  try{
+    const r = await api(`/bounty/policies/${pid}/check`, {method:'POST', body: JSON.stringify({url})});
+    box.innerHTML = `<span class="badge ${r.allowed?'sev-low':'sev-critical'}">${r.allowed?'ALLOWED':'BLOCKED'}</span> ${esc(r.policy||'')}<div class="mt8">${(r.violations||[]).map(v=>`<div class="danger">• ${esc(v)}</div>`).join('')}${(r.warnings||[]).map(v=>`<div class="small">• ${esc(v)}</div>`).join('') || (r.allowed?'<div class="small">No violations.</div>':'')}</div>`;
+  }catch(e){ box.textContent='Error: '+friendlyError(e); }
+}
+async function loadPipeline(){
+  const projectId = selectedPolicyProjectId();
+  const body = document.getElementById('pipelineBody');
+  const summary = document.getElementById('pipelineSummary');
+  if(!projectId){ body.innerHTML='<tr><td colspan="7" class="muted">Select a project.</td></tr>'; return; }
+  try{
+    const r = await api(`/bounty/projects/${projectId}/pipeline`);
+    summary.innerHTML = `Items: ${r.total_report_items} | quality gate passed: ${r.quality_gate_passed} | reportable: ${r.reportable_items} | retest mitigated: ${r.retests.mitigated} still-present: ${r.retests.still_present} inconclusive: ${r.retests.inconclusive}<div class="mt8">${Object.entries(r.classifications||{}).filter(([,v])=>v>0).map(([k,v])=>`<span class="badge">${esc(k)}: ${v}</span>`).join(' ')||'<span class="muted">No classified items yet.</span>'}</div>`;
+    body.innerHTML = (r.items||[]).length ? r.items.map(row=>{
+      const f=row.finding, it=row.item; const gate = it.quality_gate_pass ? '<span class="badge sev-low">PASS</span>' : '<span class="badge sev-medium">BLOCKED</span>';
+      return `<tr><td>#${f.id} ${esc(f.title).slice(0,45)}</td><td>${sevBadge(f.severity)}</td><td>${esc(f.status)}</td><td>${esc(it.classification)}</td><td>${gate}</td><td>${esc(it.retest_status||'not_retested')}</td><td><button class="btn secondary" style="padding:5px 8px" onclick="openBountyFinding(${f.id})">Open</button></td></tr>`;
+    }).join('') : '<tr><td colspan="7" class="muted">No report items yet. Open a finding and save reportability state.</td></tr>';
+  }catch(e){ body.innerHTML=`<tr><td colspan="7" class="danger">Error: ${esc(e.message)}</td></tr>`; }
+}
+async function openBountyFinding(id){
+  selectedBountyFindingId = id;
+  document.getElementById('selectedBountyFinding').textContent = '#'+id;
+  try{
+    const r = await api(`/bounty/findings/${id}/report`);
+    document.getElementById('reportClassification').value = r.item.classification || 'candidate';
+    document.getElementById('reportTitle').value = r.item.report_title || r.finding.title || '';
+    document.getElementById('reportRef').value = r.item.bounty_reference || '';
+    document.getElementById('reportSummary').value = r.item.report_summary || '';
+    document.getElementById('reportNotes').value = r.item.submission_notes || '';
+    await loadPolicies();
+    const sel = document.getElementById('reportPolicySelect'); if(sel) sel.value = r.item.policy_snapshot_id ? String(r.item.policy_snapshot_id) : '0';
+    renderGate(r);
+    showTab('bounty', document.querySelector('[data-tab="bounty"]'));
+  }catch(e){ document.getElementById('reportGateMsg').textContent='Error: '+friendlyError(e); }
+}
+function renderGate(r){
+  const g=r.quality_gate||{}; const gate = g.pass ? '<span class="badge sev-low">PASS</span>' : '<span class="badge sev-critical">BLOCKED</span>';
+  document.getElementById('reportGateMsg').innerHTML = `Quality gate: ${gate} ${g.pass?'Ready for report workflow (after manual review).':'Fix blocking issues before marking ready/submitted.'}`;
+  const retests = (r.retests||[]).map(x=>`<div class="mt8"><b>Retest #${x.id}</b> ${esc(x.status)} HTTP ${esc(x.http_status??'-')}<div class="small">${esc(x.note||'')}</div><div class="small muted">Current: ${esc((x.current_evidence||'').slice(0,260))}</div></div>`).join('') || '<div class="muted mt8">No retests recorded.</div>';
+  document.getElementById('reportGateDetail').innerHTML = `<div><b>Blocking</b></div>${(g.blocking||[]).map(x=>`<div class="danger">• ${esc(x)}</div>`).join('')||'<div class="small">None</div>'}<div class="mt8"><b>Warnings</b></div>${(g.warnings||[]).map(x=>`<div class="small">• ${esc(x)}</div>`).join('')||'<div class="small">None</div>'}<div class="mt8"><b>Retests</b></div>${retests}`;
+}
+async function saveReportItem(){
+  if(!selectedBountyFindingId){ document.getElementById('reportGateMsg').textContent='Open a finding first.'; return; }
+  const payload = {
+    classification: document.getElementById('reportClassification').value,
+    policy_snapshot_id: Number(document.getElementById('reportPolicySelect').value||0),
+    report_title: document.getElementById('reportTitle').value,
+    bounty_reference: document.getElementById('reportRef').value,
+    report_summary: document.getElementById('reportSummary').value,
+    submission_notes: document.getElementById('reportNotes').value,
+  };
+  try{
+    const r = await api(`/bounty/findings/${selectedBountyFindingId}/report`, {method:'PUT', body: JSON.stringify(payload)});
+    const retests = await api(`/bounty/findings/${selectedBountyFindingId}/retests`);
+    renderGate({quality_gate:r.quality_gate, retests});
+    if((r.redactions_applied||[]).length) document.getElementById('reportGateMsg').innerHTML += `<div class="small mt8">Redactions applied: ${esc(r.redactions_applied.join(', '))}</div>`;
+    await loadPipeline();
+  }catch(e){ document.getElementById('reportGateMsg').textContent='Error: '+friendlyError(e); }
+}
+async function redactSelectedEvidence(){
+  if(!selectedBountyFindingId) return;
+  try{ const r=await api(`/bounty/findings/${selectedBountyFindingId}/redact-evidence`, {method:'POST'}); document.getElementById('reportGateMsg').textContent='Evidence redaction applied: '+((r.redactions_applied||[]).join(', ')||'no raw secret patterns found'); await openBountyFinding(selectedBountyFindingId); }
+  catch(e){ document.getElementById('reportGateMsg').textContent='Error: '+friendlyError(e); }
+}
+async function runRetest(){
+  if(!selectedBountyFindingId) return;
+  const policyId = Number(document.getElementById('reportPolicySelect').value||0) || null;
+  document.getElementById('reportGateMsg').textContent='Running bounded GET retest (same-origin, no redirects, no secrets)...';
+  try{
+    const r=await api(`/bounty/findings/${selectedBountyFindingId}/retest`, {method:'POST', body: JSON.stringify({policy_snapshot_id: policyId, note:'manual retest from UI'})});
+    await openBountyFinding(selectedBountyFindingId);
+    document.getElementById('reportGateMsg').textContent = `Retest #${r.id}: ${r.status} (HTTP ${r.http_status??'-'}).`;
+    await loadPipeline();
+  }catch(e){ document.getElementById('reportGateMsg').textContent='Error: '+friendlyError(e); }
+}
+async function downloadReportPack(){
+  const projectId = reportProjectSelect.value;
+  const msg = reportMsg;
+  if(!projectId){ msg.textContent='Select project first.'; return; }
+  msg.textContent='Generating report pack PDF...';
+  try{
+    const res = await fetch(`${API}/bounty/projects/${projectId}/report-pack/pdf`);
+    if(!res.ok){ const t=await res.text(); throw new Error(t||('HTTP '+res.status)); }
+    const blob = await res.blob(); const url = URL.createObjectURL(blob); const a=document.createElement('a');
+    a.href=url; a.download=`bughunter_project_${projectId}_report_pack.pdf`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    msg.textContent=`Downloaded bounty-ops report pack for project #${projectId}.`;
+  }catch(e){ msg.textContent='Error: '+e.message; }
+}
+
+/* ---------------- Recon (VDP-safe) ---------------- */
+let reconRowsCache = [];
+function selectedReconProjectId(){ return document.getElementById('reconProjectSelect')?.value || (typeof scanProjectSelect!=='undefined'&&scanProjectSelect?scanProjectSelect.value:'') || selectedScanProjectId || ''; }
+function setReconMsg(text, bad){ const el=document.getElementById('reconMsg'); if(!el) return; el.textContent=text||''; el.className='small mt8 ' + (bad?'danger':''); }
+async function loadPoliciesForRecon(){
+  const projectId = selectedReconProjectId();
+  const sel = document.getElementById('reconPolicySelect');
+  if(!sel) return;
+  if(!projectId){ sel.innerHTML='<option value="">No policy snapshot (project target scope only)</option>'; return; }
+  try{
+    const items = await api(`/bounty/policies?project_id=${projectId}`);
+    const prev = sel.value;
+    sel.innerHTML = '<option value="">No policy snapshot (project target scope only)</option>' + (items||[]).map(p=>`<option value="${p.id}">#${p.id} ${esc(p.name)} v${p.version}</option>`).join('');
+    if(prev && [...sel.options].some(o=>o.value===prev)) sel.value=prev;
+  }catch(e){ /* keep existing */ }
+}
+async function runRecon(){
+  const projectId = selectedReconProjectId();
+  const btn = document.getElementById('runReconBtn');
+  const out = document.getElementById('reconOut');
+  if(!projectId){ setReconMsg('Select a project first.', true); return; }
+  const domain = (document.getElementById('reconDomain')?.value||'').trim();
+  const stages = [...document.querySelectorAll('.reconStage:checked')].map(x=>x.value);
+  const payload = {
+    domain,
+    stages,
+    authorization_confirmed: !!document.getElementById('reconAuthz')?.checked,
+    policy_snapshot_id: (document.getElementById('reconPolicySelect')?.value ? Number(document.getElementById('reconPolicySelect').value) : null),
+    custom_header_name: (document.getElementById('reconHeaderName')?.value||'').trim(),
+    custom_header_value: (document.getElementById('reconHeaderValue')?.value||'').trim(),
+    max_rps: Number(document.getElementById('reconMaxRps')?.value || 5),
+    max_hosts: Number(document.getElementById('reconMaxHosts')?.value || 100),
+    config: {}
+  };
+  if(!domain){ setReconMsg('Domain is required (bare hostname, e.g. example.com).', true); return; }
+  if(!payload.authorization_confirmed){ setReconMsg('Authorization confirmation is required before recon.', true); return; }
+  if(!stages.length){ setReconMsg('Select at least one recon stage.', true); return; }
+  try{
+    if(btn) { btn.disabled=true; btn.textContent='Running recon...'; }
+    setReconMsg('Running bounded recon (this may take a while)...');
+    const res = await api(`/recon/v2/projects/${projectId}/run`, {method:'POST', body: JSON.stringify(payload)});
+    if(out) out.textContent = JSON.stringify(res, null, 2);
+    setReconMsg(`Recon completed for ${res.domain || domain}. Subdomains: ${(res.totals&&res.totals.subdomains)||0}, HTTP: ${(res.totals&&res.totals.http_services)||0}, Endpoints: ${(res.totals&&res.totals.endpoints)||0}.`);
+    await loadReconResults();
+    await loadReconChanges();
+  }catch(e){
+    setReconMsg(`Error: ${e.message}`, true);
+    if(out) out.textContent = `Error: ${e.message}`;
+  }finally{
+    if(btn){ btn.disabled=false; btn.textContent='Run VDP-safe Recon'; }
+  }
+}
+async function loadReconResults(){
+  const projectId = selectedReconProjectId();
+  const view = document.getElementById('reconView')?.value || 'subdomains';
+  if(!projectId){ reconRowsCache=[]; renderReconRows(); return; }
+  try{
+    const map = {subdomains:'subdomains', http:'http', endpoints:'endpoints', dns:'dns', certificates:'certificates'};
+    const path = map[view] || 'subdomains';
+    reconRowsCache = await api(`/recon/v2/projects/${projectId}/${path}?limit=500`);
+    renderReconRows();
+  }catch(e){
+    reconRowsCache = [];
+    const body = document.getElementById('reconBody');
+    if(body) body.innerHTML = `<tr><td colspan="4" class="danger">Error: ${esc(e.message)}</td></tr>`;
+    setReconMsg(`Could not load recon results: ${e.message}`, true);
+  }
+}
+function renderReconRows(){
+  const view = document.getElementById('reconView')?.value || 'subdomains';
+  const q = (document.getElementById('reconFilter')?.value||'').trim().toLowerCase();
+  const body = document.getElementById('reconBody');
+  const head = document.getElementById('reconHead');
+  const count = document.getElementById('reconCount');
+  const rows = (reconRowsCache||[]).filter(r => !q || JSON.stringify(r).toLowerCase().includes(q));
+  if(count) count.textContent = String(rows.length);
+  const cols = {
+    subdomains:['Subdomain','Domain','Resolved/IPs','Sources'],
+    http:['URL','Status','Title/Server','Tech'],
+    endpoints:['URL','Host','Source','Params'],
+    dns:['Hostname','Type','Value','Resolver'],
+    certificates:['Hostname','Issuer','Validity','SANs']
+  }[view] || ['Value','Details','-','-'];
+  if(head) head.innerHTML = cols.map(c=>`<th>${esc(c)}</th>`).join('');
+  if(!body) return;
+  if(!rows.length){ body.innerHTML = `<tr><td colspan="${cols.length}" class="muted">No results.</td></tr>`; return; }
+  body.innerHTML = rows.slice(0,500).map(r=>{
+    if(view==='subdomains') return `<tr><td>${esc(r.subdomain||'')}</td><td>${esc(r.domain||'')}</td><td>${r.resolved===true?'yes':(r.resolved===false?'no':'?')} ${esc((r.ips||[]).join(', '))}</td><td>${esc((r.sources||[]).join(', '))}</td></tr>`;
+    if(view==='http') return `<tr><td style="max-width:420px;word-break:break-all">${esc(r.url||'')}</td><td>${esc(r.status_code??'')}</td><td>${esc((r.title||'') + (r.server?` [${r.server}]`:''))}</td><td>${esc((r.tech||[]).join(', '))}</td></tr>`;
+    if(view==='endpoints') return `<tr><td style="max-width:420px;word-break:break-all">${esc(r.url||'')}</td><td>${esc(r.hostname||'')}</td><td>${esc(r.source||'')}</td><td>${esc((r.params||[]).join(', '))}</td></tr>`;
+    if(view==='dns') return `<tr><td>${esc(r.hostname||'')}</td><td>${esc(r.record_type||'')}</td><td style="max-width:420px;word-break:break-all">${esc(r.value||'')}</td><td>${esc(r.resolver||'')}</td></tr>`;
+    if(view==='certificates') return `<tr><td>${esc(r.hostname||'')}</td><td>${esc(r.issuer||'')}</td><td>${esc(r.not_before||'')} ? ${esc(r.not_after||'')}</td><td style="max-width:320px;word-break:break-all">${esc((r.san||[]).slice(0,8).join(', '))}</td></tr>`;
+    return `<tr><td colspan="${cols.length}">${esc(JSON.stringify(r))}</td></tr>`;
+  }).join('');
+}
+async function loadReconExecutions(){
+  const projectId = selectedReconProjectId();
+  if(!projectId){ setReconMsg('Select a project first.', true); return; }
+  try{
+    const rows = await api(`/recon/v2/projects/${projectId}/executions?limit=100`);
+    const out = document.getElementById('reconOut');
+    if(out) out.textContent = JSON.stringify(rows, null, 2);
+    setReconMsg(`Loaded ${rows.length} recon execution record(s).`);
+  }catch(e){ setReconMsg(`Error: ${e.message}`, true); }
+}
+
+async function loadReconChanges(){
+  const projectId = selectedReconProjectId();
+  const body = document.getElementById('reconChangesBody');
+  const msg = document.getElementById('reconChangesMsg');
+  const badge = document.getElementById('reconChangesCount');
+  if(!projectId){ if(body) body.innerHTML='<tr><td colspan="4" class="muted">Select a project.</td></tr>'; if(badge) badge.textContent='0 unseen'; return; }
+  const unseenOnly = (document.getElementById('reconChangesFilter')?.value||'unseen') !== 'all';
+  try{
+    const res = await api(`/recon/v2/projects/${projectId}/changes?unseen_only=${unseenOnly}&limit=200`);
+    const items = res.items || [];
+    const summary = res.summary || {unseen_count:0};
+    if(badge) badge.textContent = `${summary.unseen_count||0} unseen`;
+    if(msg) msg.textContent = unseenOnly ? 'Showing unseen changes.' : 'Showing recent changes (seen + unseen).';
+    if(!items.length){ if(body) body.innerHTML='<tr><td colspan="4" class="muted">No changes.</td></tr>'; return; }
+    body.innerHTML = items.map(it=>{
+      const detail = it.entity_type==='http_service' ? `${it.detail_json?.status_code??''} ${esc(it.detail_json?.title||'')}` : (it.entity_type==='endpoint' ? esc(it.detail_json?.hostname||'') : esc((it.detail_json?.sources||[]).join(',')));
+      return `<tr><td>${esc((it.created_at||'').replace('T',' ').slice(0,19))}</td><td>${esc(it.entity_type||'')}</td><td>${esc(it.change_type||'')}</td><td style="max-width:520px;word-break:break-all"><b>${esc(it.entity_key||'')}</b><div class="small muted">${detail}</div></td></tr>`;
+    }).join('');
+  }catch(e){ if(msg) msg.textContent = `Error: ${e.message}`; if(body) body.innerHTML=`<tr><td colspan="4" class="danger">Error: ${esc(e.message)}</td></tr>`; }
+}
+async function markReconChangesSeen(){
+  const projectId = selectedReconProjectId();
+  if(!projectId) return;
+  try{
+    await api(`/recon/v2/projects/${projectId}/changes/mark-seen`, {method:'POST', body: JSON.stringify({all:true})});
+    await loadReconChanges();
+  }catch(e){ const msg=document.getElementById('reconChangesMsg'); if(msg) msg.textContent=`Error: ${e.message}`; }
+}
+</script>
+</body>
+</html>

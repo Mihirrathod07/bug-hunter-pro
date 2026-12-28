@@ -1,0 +1,23 @@
+{
+  "modules": [
+    { "id": "subdomain_passive", "title": "Passive Subdomain Discovery", "category": "recon", "active": false, "requires_auth": false },
+    { "id": "dns_intel",         "title": "DNS Intelligence",            "category": "recon", "active": false, "requires_auth": false },
+    { "id": "dns_active",        "title": "Active DNS Resolution",       "category": "recon", "active": true,  "requires_auth": true  },
+    { "id": "certificate",       "title": "Certificate Intelligence",    "category": "recon", "active": false, "requires_auth": false },
+    { "id": "http_probe",        "title": "HTTP/HTTPS Probing",          "category": "recon", "active": true,  "requires_auth": true  },
+    { "id": "tech_detect",       "title": "Technology Fingerprinting",   "category": "recon", "active": false, "requires_auth": false },
+    { "id": "port_scan",         "title": "Port & Service Inventory",    "category": "recon", "active": true,  "requires_auth": true  },
+    { "id": "crawl",             "title": "Web Crawling",                "category": "recon", "active": true,  "requires_auth": true  },
+    { "id": "url_discovery",     "title": "URL & Endpoint Discovery",    "category": "recon", "active": false, "requires_auth": false },
+    { "id": "param_discovery",   "title": "Parameter Discovery",         "category": "recon", "active": false, "requires_auth": false },
+    { "id": "js_intel",          "title": "JavaScript Intelligence",     "category": "recon", "active": true,  "requires_auth": true  },
+    { "id": "api_discovery",     "title": "API Discovery",               "category": "recon", "active": false, "requires_auth": false },
+    { "id": "cloud_assets",      "title": "Cloud Asset Intelligence",    "category": "recon", "active": false, "requires_auth": false },
+    { "id": "sitemap_robots",    "title": "Sitemap & Robots Analysis",   "category": "recon", "active": false, "requires_auth": false },
+    { "id": "vhost",             "title": "Virtual Host Intelligence",   "category": "recon", "active": true,  "requires_auth": true  },
+    { "id": "asset_correlation", "title": "Asset Correlation",           "category": "recon", "active": false, "requires_auth": false },
+    { "id": "change_monitoring", "title": "Change Monitoring",           "category": "recon", "active": false, "requires_auth": false },
+    { "id": "prioritization",    "title": "Recon Prioritization",        "category": "recon", "active": false, "requires_auth": false },
+    { "id": "reporting",         "title": "Recon Reporting",             "category": "recon", "active": false, "requires_auth": false }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "modules": {
+    "subdomain_passive":  { "enabled": true,  "providers": ["subfinder", "amass", "crtsh"] },
+    "dns_intel":          { "enabled": true,  "record_types": ["A", "AAAA", "CNAME", "MX", "NS", "TXT", "SOA", "CAA", "PTR"] },
+    "dns_active":         { "enabled": false, "resolvers": [] },
+    "certificate":        { "enabled": true,  "sources": ["crtsh"] },
+    "http_probe":         { "enabled": true,  "follow_redirects": true, "max_redirects": 5 },
+    "tech_detect":        { "enabled": true },
+    "port_scan":          { "enabled": false, "ports": [], "rate_limit": 5 },
+    "crawl":              { "enabled": true,  "max_depth": 3, "max_pages": 500, "max_duration_sec": 300 },
+    "url_discovery":      { "enabled": true,  "sources": ["gau", "wayback", "katana"] },
+    "param_discovery":    { "enabled": true },
+    "js_intel":           { "enabled": true,  "redact_secrets": true },
+    "api_discovery":      { "enabled": true },
+    "cloud_assets":       { "enabled": true,  "providers": ["aws", "azure", "gcp", "cdn"] },
+    "sitemap_robots":     { "enabled": true },
+    "vhost":              { "enabled": false },
+    "asset_correlation":  { "enabled": true },
+    "change_monitoring":  { "enabled": true,  "schedule": "daily" },
+    "prioritization":     { "enabled": true },
+    "reporting":          { "enabled": true,  "formats": ["json", "csv", "html"] }
+  },
+  "safety": {
+    "rate_limit_per_host": 5,
+    "rate_limit_global": 50,
+    "request_timeout_sec": 15,
+    "max_retries": 3,
+    "block_private_ips": true,
+    "block_metadata_ips": true,
+    "validate_redirects": true
+  }
+}

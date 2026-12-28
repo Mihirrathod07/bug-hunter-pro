@@ -1,0 +1,180 @@
+{
+  "project": "BugHunter Pro",
+  "manifest_version": "2.0.0",
+  "specification_version": "3.0",
+  "status_updated": "2026-12-27",
+  "status_source": "Corroborated against backend/app/*, backend/app/static/index.html, backend/tests/* and E2E verification suites; no secrets, real target data, or real findings included.",
+  "status_values": ["not_started", "in_progress", "completed", "blocked"],
+  "summary": {
+    "executed_coverage_first_roadmap": "6/6 phases completed + frequent HTTP 400 Bad Request fixes completed (UI v2.10 live)",
+    "full_documented_v3_specification": "In progress: core safety, scanning, validation, policy snapshots, bounded retest and redacted PDF reporting work; multi-user auth/RBAC, workspaces, Celery/Redis jobs, encrypted evidence vault, manual workbench, integrations and React TS UI remain scaffold",
+    "approximate_v3_spec_completion": "~35-40%",
+    "honest_assurance": "Automated results are candidates requiring manual validation; no 100% secure or 100% detection guarantee."
+  },
+  "executed_coverage_first_roadmap": [
+    {
+      "step": 0,
+      "name": "Frequent HTTP 400 Bad Request fixes",
+      "status": "completed",
+      "implemented_in": [
+        "backend/app/services/scope.py",
+        "backend/app/services/scan_policy.py",
+        "backend/app/models/schemas.py",
+        "backend/app/api/routes/projects.py",
+        "backend/app/static/index.html"
+      ],
+      "evidence": "verify_bad_request_fixes.py: 17/17 PASS (UI v2.9+)"
+    },
+    {
+      "step": 1,
+      "name": "Web VAPT W0-W5",
+      "status": "completed",
+      "implemented_in": [
+        "backend/app/services/scope.py",
+        "backend/app/services/pinned_http.py",
+        "backend/app/services/scanner_web.py",
+        "backend/app/services/w2_injection.py",
+        "backend/app/services/w3_access_control.py",
+        "backend/app/services/w4_advanced.py",
+        "backend/app/services/coverage_matrix.py",
+        "backend/app/reporting/pdf_export.py"
+      ],
+      "evidence": "verify_w0_w1.py 37/37, verify_w2.py 7/7, verify_w3.py 11/11, verify_w4.py 8/8, verify_w5.py 15/15"
+    },
+    {
+      "step": 2,
+      "name": "API deep testing (OWASP API Top 10)",
+      "status": "completed",
+      "implemented_in": ["backend/app/services/api_deep.py", "backend/app/services/scan_runner.py"],
+      "evidence": "verify_api_deep.py: 12/12 PASS"
+    },
+    {
+      "step": 3,
+      "name": "Network deep testing (safe passive/HEAD/TLS)",
+      "status": "completed",
+      "implemented_in": ["backend/app/services/network_deep.py", "backend/app/services/scanner_network.py"],
+      "evidence": "verify_network_deep.py: 9/9 PASS"
+    },
+    {
+      "step": 4,
+      "name": "Auth profiles, role matrix & authenticated crawl",
+      "status": "completed",
+      "implemented_in": [
+        "backend/app/services/auth_profiles.py",
+        "backend/app/services/auth_crawl.py",
+        "backend/app/api/routes/auth_profiles.py"
+      ],
+      "evidence": "verify_auth_phase.py: 24/24 PASS; DVWA form-login fix (session cookie + submit-button field) verified by verify_dvwa.py: 13/13 PASS"
+    },
+    {
+      "step": 5,
+      "name": "W6 advanced bug classes (safe canaries)",
+      "status": "completed",
+      "implemented_in": ["backend/app/services/w6_advanced_classes.py"],
+      "evidence": "verify_w6.py: 27/27 PASS"
+    },
+    {
+      "step": 6,
+      "name": "Bounty-ops & reportability (policy snapshots, quality gate, bounded retest, report pack)",
+      "status": "completed",
+      "implemented_in": [
+        "backend/app/services/bounty_ops.py",
+        "backend/app/services/retest.py",
+        "backend/app/api/routes/bounty_ops.py",
+        "backend/app/reporting/pdf_export.py",
+        "backend/app/models/all_models.py",
+        "backend/app/static/index.html"
+      ],
+      "evidence": "verify_bounty_ops.py: 27/27 PASS (UI v2.10 live)"
+    }
+  ],
+  "verification": {
+    "e2e_suites": 11,
+    "e2e_checks_passed": 194,
+    "e2e_checks_total": 194,
+    "unit_tests_passed": 72,
+    "unit_tests_total": 72,
+    "python_compileall": "clean",
+    "ui_javascript_node_check": "clean",
+    "isolated_test_env": "Port 8016, fresh DATABASE_URL SQLite DB, ALLOW_PRIVATE_TARGETS unset; port 8000 left under user control",
+    "local_lab": "Authorized loopback DVWA v1.10 (127.0.0.1:8080, security level low); Juice Shop container removed",
+    "dvwa_e2e_checks_passed": 13,
+    "dvwa_e2e_checks_total": 13,
+    "baseline_database_state": "backend/bughunter.db (1 DVWA project, 1 loopback target, 1 DVWA admin auth profile, 0 scans/findings; credentials never exposed via API/logs/reports)"
+  },
+  "delivery_phases": [
+    {
+      "name": "Foundation (shared platform, before active scanning)",
+      "status": "in_progress",
+      "implemented": "Fail-closed scope/DNS-pin/pinned-transport checks, policy snapshot enforcement, project/target CRUD, findings lifecycle, coverage matrix, redacted PDF reporting, live 7-tab HTML console.",
+      "remaining": "Multi-user auth/RBAC/MFA, workspaces/programs/authorization-proof vault, PostgreSQL + Alembic, Celery/Redis jobs + WebSocket, React TS UI shell, append-only audit, encrypted evidence vault."
+    },
+    {
+      "name": "Phase 1 - Complete Web VAPT + Bug Bounty Research",
+      "status": "in_progress",
+      "implemented": "Web W0-W6 bounded checks, auth profiles + role matrix, policy snapshots, classification/quality gate, bounded retest, redacted scan + report-pack PDF.",
+      "remaining": "Browser-driven JS execution, full A-N catalogue metadata, manual testing workbench/repeater, workflow recorder, encrypted evidence vault with SHA-256 integrity, Research Academy."
+    },
+    {
+      "name": "Phase 2 - Complete API VAPT",
+      "status": "in_progress",
+      "implemented": "OpenAPI discovery, OWASP API Top 10 safe GET/OPTIONS checks, BOLA/auth-profile differential, API findings.",
+      "remaining": "OpenAPI/Postman import and versioning, REST workbench and saved collections, GraphQL depth review, mass assignment and write-method testing with explicit approval."
+    },
+    {
+      "name": "Phase 3 - Complete Network VAPT",
+      "status": "in_progress",
+      "implemented": "Authorized-port passive banners, read-only HTTP HEAD, TLS certificate/protocol/cipher audit.",
+      "remaining": "Explicit IP/CIDR authorization workflow, safe Nmap adapter and XML import, host/service exposure mapping, firewall/segmentation review workspace, combined report."
+    }
+  ],
+  "documented_12_phases": [
+    {"phase_number": 1, "module_name": "Frontend + Backend Foundation", "status": "in_progress", "note": "FastAPI + SQLite + live static console working; React TS frontend, PostgreSQL/Alembic and Docker/CI deploy still scaffold"},
+    {"phase_number": 2, "module_name": "Authentication + User Management", "status": "not_started", "note": "backend/app/auth/* and app/api/routes/auth.py remain TODO scaffolds; console has no user login"},
+    {"phase_number": 3, "module_name": "Workspaces, Programs, Projects", "status": "in_progress", "note": "Projects/Targets CRUD + policy enforcement working; workspaces, program import and authorization-proof vault remain scaffold"},
+    {"phase_number": 4, "module_name": "Authorization + Scope Engine", "status": "in_progress", "note": "Working fail-closed engine lives in app/services/{scope,scan_policy,pinned_http,bounty_ops}.py; app/policies/* are TODO placeholders; no Redis rate limiting or emergency stop"},
+    {"phase_number": 5, "module_name": "Asset Inventory + Recon", "status": "in_progress", "note": "DiscoveredEndpoint captured during crawl and recon checks; app/assets/*, app/jobs/* and WebSocket progress remain scaffold"},
+    {"phase_number": 6, "module_name": "Web VAPT", "status": "in_progress", "note": "W0-W6 implemented with safe bounded checks; full catalogue A-N and browser-driven/manual workflows remain"},
+    {"phase_number": 7, "module_name": "API VAPT", "status": "in_progress", "note": "API deep checks implemented; OpenAPI/Postman importers and REST workbench remain scaffold"},
+    {"phase_number": 8, "module_name": "Network VAPT", "status": "in_progress", "note": "Passive/HEAD/TLS deep checks implemented; Nmap/Nuclei adapters and active discovery remain scaffold"},
+    {"phase_number": 9, "module_name": "Manual Testing Workbench", "status": "not_started", "note": "app/workbench/* and frontend/src/features/workbench/* remain TODO scaffolds"},
+    {"phase_number": 10, "module_name": "Findings + Evidence Management", "status": "in_progress", "note": "Candidate/confirmed workflow, correlation fields, redaction and PDF export working; encrypted evidence vault, upload validation and SHA-256 integrity remain scaffold"},
+    {"phase_number": 11, "module_name": "Coverage + Reporting", "status": "in_progress", "note": "Capability matrix, honest gap disclosure, quality gate, scan PDF and report-pack PDF working; 7-state endpoint x role x family matrix, CVSS 4.0 vector and HTML/executive templates remain"},
+    {"phase_number": 12, "module_name": "Integrations + Learning Lab", "status": "not_started", "note": "app/integrations/* and frontend/src/features/{integrations,learning-lab}/* remain TODO scaffolds"}
+  ],
+  "v3_capability_checklist": {
+    "program_policy_registry": "in_progress",
+    "central_policy_decision_control_plane": "in_progress",
+    "safe_execution_budgets_and_emergency_stop": "in_progress",
+    "authentication_profiles_and_multi_account_comparison": "in_progress",
+    "workflow_recorder": "not_started",
+    "coverage_matrix_and_test_catalogue": "in_progress",
+    "asset_graph_and_explainable_prioritization": "not_started",
+    "manual_testing_workbench": "not_started",
+    "result_classification_and_reportability_guardrail": "in_progress",
+    "evidence_vault_redaction_and_privacy_scan": "in_progress",
+    "report_quality_gate": "completed",
+    "research_academy_lab_mode": "not_started",
+    "versioned_integration_adapters": "not_started"
+  },
+  "verified_limitations": [
+    "Unapproved private/local targets remain hard-blocked HTTP 400; opt-in permission is saved per target or via allow_private_targets for authorized labs only.",
+    "Policy snapshots are versioned immutable enforcement records, not legal authorization.",
+    "Retest is one bounded same-origin GET with conservative conclusions; no redirects, auth, or write methods.",
+    "No raw credentials, tokens, cookies, or secrets in logs, findings, PDFs, or API responses.",
+    "No destructive exploitation, real-user cache poisoning, gadget chains, or browser JS execution."
+  ],
+  "next_actions": [
+    "Update docs/COVERAGE_MATRIX.md and README.md status language to match live UI v2.10 if desired.",
+    "Implement Phases 1-2 foundation (multi-user auth/RBAC + workspaces/programs/authorization proof) OR Manual Testing Workbench (policy-gated repeater) next.",
+    "Replace scaffold TODO modules with real implementations or document their intentional exclusion; update STARTER_MANIFEST.json when exit criteria are met."
+  ],
+  "references": {
+    "roadmap": "docs/DEVELOPMENT_ROADMAP.md",
+    "three_phase_roadmap": "docs/THREE_PHASE_ROADMAP.md",
+    "state_conventions": "project-state/README.md",
+    "manifest": "STARTER_MANIFEST.json",
+    "unit_tests": "backend/tests/",
+    "e2e_verification": "C:/Users/DELL/AppData/Local/Temp/opencode/verify_*.py"
+  }
+}

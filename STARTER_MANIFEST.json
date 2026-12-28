@@ -1,0 +1,140 @@
+{
+  "project": "BugHunter Pro",
+  "description": "BugHunter Pro professional VAPT platform scaffold and delivery checklist. Statuses updated 2026-12-27 from verified code and tests; see project-state/PHASE_STATUS.json for evidence, the completed coverage-first 6-phase roadmap, and remaining gaps.",
+  "status_updated": "2026-12-27",
+  "status_source": "project-state/PHASE_STATUS.json",
+  "manifest_version": "2.0.0",
+  "specification_version": "3.0",
+  "status_values": ["not_started", "in_progress", "completed", "blocked"],
+  "delivery_phases": [
+    {
+      "name": "Foundation (shared platform, before active scanning)",
+      "status": "in_progress",
+      "scope": "Auth/RBAC, program & immutable policy registry, fail-closed scope engine, job orchestration with budgets/cancellation, asset/endpoint inventory, findings/evidence/coverage/report framework, 18-item UI shell, audit",
+      "exit_criterion": "Authorized project + validated scope + controlled jobs + automated proof that out-of-scope requests are blocked with zero outbound traffic",
+      "reference": "docs/THREE_PHASE_ROADMAP.md §2"
+    },
+    {
+      "name": "Phase 1 - Complete Web VAPT + Bug Bounty Research",
+      "status": "in_progress",
+      "scope": "Web catalogue A-N, coverage matrix, authenticated multi-account research, workflow recorder, manual workbench, evidence vault, reportability, report quality gate, Research Academy",
+      "exit_criterion": "Approved program → policy review → scope approval → asset candidates → coverage-aware safe checks → manual verification → redacted evidence → reportability → reproducible draft report",
+      "reference": "docs/THREE_PHASE_ROADMAP.md §3"
+    },
+    {
+      "name": "Phase 2 - Complete API VAPT",
+      "status": "in_progress",
+      "scope": "OpenAPI/Postman import, REST/GraphQL inventory, BOLA/BFLA authorization matrices, token lifecycle, mass assignment, rate/resource review, API coverage/reporting",
+      "exit_criterion": "Authorized API assessment defined from spec/inventory, safely tested, verified, evidenced, prioritized, retested, and reported on the shared platform",
+      "reference": "docs/THREE_PHASE_ROADMAP.md §4"
+    },
+    {
+      "name": "Phase 3 - Complete Network VAPT",
+      "status": "in_progress",
+      "scope": "Explicit IP/CIDR authorization, safe Nmap adapter/XML import, service/TLS/firewall review, combined Web/API/Network reporting",
+      "exit_criterion": "Authorized host/service inventory and configuration review delivered as a traceable report without exceeding approved IP/CIDR scope",
+      "reference": "docs/THREE_PHASE_ROADMAP.md §5"
+    }
+  ],
+  "v3_capability_checklist": {
+    "program_policy_registry": "in_progress",
+    "central_policy_decision_control_plane": "in_progress",
+    "safe_execution_budgets_and_emergency_stop": "in_progress",
+    "authentication_profiles_and_multi_account_comparison": "in_progress",
+    "workflow_recorder": "not_started",
+    "coverage_matrix_and_test_catalogue": "in_progress",
+    "asset_graph_and_explainable_prioritization": "not_started",
+    "manual_testing_workbench": "not_started",
+    "result_classification_and_reportability_guardrail": "in_progress",
+    "evidence_vault_redaction_and_privacy_scan": "in_progress",
+    "report_quality_gate": "completed",
+    "research_academy_lab_mode": "not_started",
+    "versioned_integration_adapters": "not_started"
+  },
+  "phases": [
+    {
+      "phase_number": 1,
+      "module_name": "Frontend + Backend Foundation",
+      "priority": "Critical",
+      "status": "in_progress",
+      "description": "Establish React + TypeScript + Vite + TailwindCSS app shell, shared components, services, styles, FastAPI entrypoint, core config/database/logging/exceptions/middleware, /api/v1 routing, Docker and compose infrastructure, env templates, and CI skeleton so both tiers boot and communicate cleanly."
+    },
+    {
+      "phase_number": 2,
+      "module_name": "Authentication + User Management",
+      "priority": "Critical",
+      "status": "not_started",
+      "description": "Implement registration, login, JWT access/refresh rotation, password hashing, email verification, password reset, TOTP MFA, user profiles, admin user management, and RBAC primitives across backend/app/auth, backend/app/users, core/permissions, and frontend/src/features/{auth,users}."
+    },
+    {
+      "phase_number": 3,
+      "module_name": "Workspaces, Programs, Projects",
+      "priority": "Critical",
+      "status": "in_progress",
+      "description": "Implement multi-tenant workspaces and memberships, bug bounty program import with policy/scope/test-window parsing, project lifecycle with mandatory authorization-proof attachment, tenant-isolated queries, and dashboard summaries across backend/app/{workspaces,programs,projects} and matching frontend features."
+    },
+    {
+      "phase_number": 4,
+      "module_name": "Authorization + Scope Engine",
+      "priority": "Critical",
+      "status": "in_progress",
+      "description": "Implement backend/app/policies (target_resolver, scope_validator, exclusion_checker, authorization, rate_limits, redirect_validator), safety checks, IP pinning, per-hop redirect and DNS rebinding defense, audit decisions, and scope management UI; hard gate that must pass all scope and bypass tests before any scanner is enabled."
+    },
+    {
+      "phase_number": 5,
+      "module_name": "Asset Inventory + Recon",
+      "priority": "High",
+      "status": "in_progress",
+      "description": "Implement asset inventory (domains, subdomains, IPs, technologies, history), Celery job queue/worker/scheduler/status and WebSocket progress, and recon scanners (subdomain, DNS, port discovery, endpoint discovery, JS analysis, technology detection), all behind the policy preflight gate."
+    },
+    {
+      "phase_number": 6,
+      "module_name": "Web VAPT",
+      "priority": "High",
+      "status": "in_progress",
+      "description": "Implement web scanners for XSS (reflected/stored/DOM), SQLi (error/boolean/time/UNION), CSRF, SSRF, IDOR, authentication, session, security headers, and configuration review with payload catalogs, safety tiers, policy preflight, and candidate finding output displayed in frontend/src/features/web-vapt."
+    },
+    {
+      "phase_number": 7,
+      "module_name": "API VAPT",
+      "priority": "High",
+      "status": "in_progress",
+      "description": "Implement API endpoint discovery/testing from OpenAPI/GraphQL specs, authentication and authorization checks, BOLA/IDOR cross-identity comparison, JWT analysis, rate-limit testing, OWASP API Top 10 mapping, and redacted evidence output displayed in frontend/src/features/api-vapt."
+    },
+    {
+      "phase_number": 8,
+      "module_name": "Network VAPT",
+      "priority": "High",
+      "status": "in_progress",
+      "description": "Implement authorized-network host discovery, port scanning, service detection, CVE/NVT vulnerability assessment, SSL/TLS analysis, and configuration audit using safe allowlisted Nmap/Nuclei profiles with strict scope, exclusion, and rate-limit enforcement."
+    },
+    {
+      "phase_number": 9,
+      "module_name": "Manual Testing Workbench",
+      "priority": "High",
+      "status": "not_started",
+      "description": "Implement request editor, response viewer, repeater, manual test helpers, and research notes in frontend/src/features/workbench backed by backend/app/workbench; every manual send, replay, or redirect must run through the full backend policy preflight before reaching a target."
+    },
+    {
+      "phase_number": 10,
+      "module_name": "Findings + Evidence Management",
+      "priority": "High",
+      "status": "in_progress",
+      "description": "Implement candidate-to-validated finding lifecycle, CVSS/CWE severity suggestions, duplicate detection and correlation, encrypted evidence upload/storage, secret and PII redaction, SHA-256 integrity verification, audit events, and triage UI; automated results remain candidates until manually validated."
+    },
+    {
+      "phase_number": 11,
+      "module_name": "Coverage + Reporting",
+      "priority": "High",
+      "status": "in_progress",
+      "description": "Implement v3 seven-state coverage tracking (NOT_APPLICABLE, NOT_TESTED, TESTED, POTENTIAL, CONFIRMED, BLOCKED_BY_POLICY, NEEDS_MANUAL_REVIEW; legacy INCONCLUSIVE maps to needs_manual_review or blocked_by_policy), endpoint x role x family coverage matrix and gap analysis, reportability guardrail and report quality gate with privacy scan, and technical/executive/per-finding PDF/HTML/JSON generation with redacted evidence, validated findings only, and mandatory scope and limitations disclaimers."
+    },
+    {
+      "phase_number": 12,
+      "module_name": "Integrations + Learning Lab",
+      "priority": "Later",
+      "status": "not_started",
+      "description": "Implement Nmap, Nuclei, Burp, and ZAP integration adapters and manager with output normalization and policy-checked execution, tool configuration and API connections UI, plus vulnerability guides, OWASP learning content, and practice labs."
+    }
+  ]
+}
