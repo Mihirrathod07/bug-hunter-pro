@@ -32,3 +32,5 @@ htmlcov/
 # local recon scratch DB/archive
 /data/archive/*.db
 /data/archive/*.db-*
+
+*.db
