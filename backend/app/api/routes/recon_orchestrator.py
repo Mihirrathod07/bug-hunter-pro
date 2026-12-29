@@ -6,6 +6,7 @@ Safety model (real VDP/program targets):
 - project must exist
 - explicit authorization confirmation required (self-declared; not legal proof)
 - domain must be inside an attached policy snapshot scope OR the project's target scope
+- unified scope_rules (DB rules deny-first/default-deny) AND project/policy anchor enforced
 - optional policy snapshot is enforced (project-bound, host/path/rules)
 - active HTTP probing/crawling is rate-capped and host-capped; optional X-BugBounty/custom header supported
 """
@@ -22,7 +23,8 @@ from app.api.schemas.recon_schemas import (
     SubdomainOut, DnsRecordOut, HttpServiceOut, CertificateOut,
     EndpointOut, ToolExecutionOut, ReconRunRequest, ReconRunResponse,
 )
-from app.services.scanner_recon import run_full_recon, make_scope_validator
+from app.services.scanner_recon import run_full_recon
+from app.services.scope_engine import build_unified_scope_validator, project_anchor_hosts
 from app.services.recon_subdomain_service import ReconSubdomainService
 from app.services.recon_dns_service import ReconDnsService
 from app.services.http_service_service import HttpServiceService
@@ -67,6 +69,7 @@ def _host_in_scope(host: str, allowed_hosts: list[str]) -> bool:
 
 
 def _project_allowed_hosts(project: Project, policy_snapshot_id: int | None, db: Session) -> tuple[list[str], object | None]:
+    """Return the authoritative host anchor using the unified scope engine."""
     policy = None
     if policy_snapshot_id is not None:
         if policy_snapshot_id < 1:
@@ -76,23 +79,7 @@ def _project_allowed_hosts(project: Project, policy_snapshot_id: int | None, db:
             raise ScopeError(f"Policy snapshot #{policy_snapshot_id} was not found")
         if policy.project_id != project.id:
             raise ScopeError("Policy snapshot must belong to the selected project")
-        hosts = _load_json_list(policy.allowed_hosts_json)
-        return [str(h).lower().lstrip('*.').rstrip('.') for h in hosts if str(h).strip()], policy
-
-    hosts: list[str] = []
-    for t in list(getattr(project, 'targets', []) or []):
-        try:
-            u = normalize_url(t.base_url)
-            h = (urlparse(u).hostname or '').lower().rstrip('.')
-            if h:
-                hosts.append(h)
-        except Exception:
-            continue
-    out: list[str] = []
-    for h in hosts:
-        if h not in out:
-            out.append(h)
-    return out, None
+    return project_anchor_hosts(project, policy, db), policy
 
 
 def _enforce_recon_request(db: Session, project_id: str, body: ReconRunRequest) -> dict:
@@ -156,6 +143,22 @@ def _enforce_recon_request(db: Session, project_id: str, body: ReconRunRequest) 
         except ScopeError as e:
             raise HTTPException(400, str(e)) from e
 
+    # Unified scope decision: DB scope_rules (deny-first) AND project/policy anchor.
+    # Prevents scope_rules from widening past target/policy scope, and honors deny rules.
+    unified_check = build_unified_scope_validator(
+        pid, db,
+        default_domain=domain,
+        allowed_hosts=allowed_hosts,
+        check_ips=False,
+    )
+    if not unified_check(domain):
+        raise HTTPException(
+            400,
+            f"Domain '{domain}' is blocked by this project's scope rules "
+            "(explicit deny rule or outside the anchored target/policy scope). "
+            "Review scope rules before running recon.",
+        )
+
     # Header safety
     header_name = (body.custom_header_name or '').strip()
     header_value = (body.custom_header_value or '').strip()
@@ -173,6 +176,7 @@ def _enforce_recon_request(db: Session, project_id: str, body: ReconRunRequest) 
         'stages': stages,
         'policy': policy,
         'allow_private': allow_private,
+        'allowed_hosts': allowed_hosts,
         'header_name': header_name,
         'header_value': header_value,
     }
@@ -227,7 +231,12 @@ async def run_recon(
         "dns": (body_cfg.get('dns') if isinstance(body_cfg.get('dns'), dict) else {}),
     }
 
-    scope_validator = make_scope_validator(ctx['domain'])
+    scope_validator = build_unified_scope_validator(
+        ctx['project_id'], db,
+        default_domain=ctx['domain'],
+        allowed_hosts=ctx['allowed_hosts'],
+        check_ips=False,
+    )
     try:
         result = run_full_recon(
             project_id=str(ctx['project_id']),

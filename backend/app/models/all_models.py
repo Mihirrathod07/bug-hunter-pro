@@ -211,3 +211,7 @@ from app.models.http_service import ReconHttpService
 from app.models.endpoint import ReconEndpoint
 from app.models.tool_execution import ReconToolExecution
 from app.models.recon_change import ReconChange
+
+
+# ===== scope models =====
+from app.models.scope_rule import ScopeRule

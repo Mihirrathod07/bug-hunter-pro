@@ -310,7 +310,21 @@ def main():
 
     # ── mode detection ──
     is_demo = not args.target
-    domain = DEMO_DOMAIN if is_demo else args.target.strip().lower().rstrip(".")
+    if is_demo:
+        domain = DEMO_DOMAIN
+    else:
+        raw_target = args.target
+        # extract domain from URL if needed
+        if "://" in raw_target:
+            from urllib.parse import urlparse
+            _parsed = urlparse(raw_target)
+            _host = (_parsed.hostname or "").strip().lower()
+            if _host.startswith("www."):
+                _host = _host[4:]
+            domain = _host
+            print(f"    [i] extracted domain from URL: {domain}")
+        else:
+            domain = raw_target.strip().lower().rstrip(".")
     project_name = args.project or (
         DEMO_PROJECT_NAME if is_demo else f"recon-{domain}"
     )

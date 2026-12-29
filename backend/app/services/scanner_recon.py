@@ -31,13 +31,14 @@ from app.services.recon_change_service import ReconChangeService
 
 
 def make_scope_validator(domain: str) -> Callable[[str], bool]:
-    domain_lower = domain.strip().lower().rstrip(".")
-    def check(host: str) -> bool:
-        if not host:
-            return False
-        h = host.strip().lower().rstrip(".")
-        return h == domain_lower or h.endswith("." + domain_lower)
-    return check
+    """Simple scope validator — fallback when DB rules unavailable.
+
+    Uses proper ScopeValidator (exact + wildcard rules) — same behavior
+    as before, but through proper engine.
+    """
+    from app.policies.scope_validator import ScopeValidator
+    validator = ScopeValidator.from_domain(domain)
+    return validator.is_in_scope
 
 
 def run_full_recon(
@@ -55,7 +56,18 @@ def run_full_recon(
     adapters = adapters or {}
 
     if scope_validator is None:
-        scope_validator = make_scope_validator(domain)
+        # Load rules from DB. If empty, fallback to domain + subdomains.
+        try:
+            from app.services.scope_engine import scope_check_function
+            scope_validator = scope_check_function(
+                project_id, db,
+                default_domain=domain,
+                check_ips=False,  # IP guard is separate concern
+            )
+        except Exception as e:
+            # fallback to legacy validator on any error
+            log.warning("scope DB load failed: %s — using fallback", e)
+            scope_validator = make_scope_validator(domain)
 
     stages = config.get("stages", ["subdomain", "certificate", "dns", "http", "url"])
     timeout_sec = config.get("timeout_sec", 300)
@@ -206,8 +218,9 @@ def run_full_recon(
     # ── Stage 3: HTTP probe ──
     print(f"[stage 3] HTTP probing on {len(resolved_hosts)} hosts...")
     if "http" in stages:
-        if not resolved_hosts:
-            result["stages"]["http"] = {"skipped": "no resolved hostnames"}
+        probe_hosts = resolved_hosts or sorted(discovered)
+        if not probe_hosts:
+            result["stages"]["http"] = {"skipped": "no in-scope hosts to probe"}
         else:
             cfg = config.get("http", {})
             try:
@@ -251,8 +264,9 @@ def run_full_recon(
     # ── Stage 4: URL discovery ──
     print(f"[stage 4] URL discovery on {len(resolved_hosts)} hosts...")
     if "url" in stages:
-        if not resolved_hosts:
-            result["stages"]["url"] = {"skipped": "no resolved hostnames"}
+        crawl_hosts = resolved_hosts or sorted(discovered)
+        if not crawl_hosts:
+            result["stages"]["url"] = {"skipped": "no in-scope hosts for URL discovery"}
         else:
             cfg = config.get("url", {})
             try:

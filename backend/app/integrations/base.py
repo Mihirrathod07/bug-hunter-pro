@@ -44,3 +44,18 @@ class ToolAdapter(ABC):
     def _check_binary(self) -> bool:
         import shutil
         return bool(self.binary and shutil.which(self.binary))
+
+
+# ── Prefer RECON_TOOLS_DIR over venv PATH ──
+# Force tools dir to be FIRST entry in PATH — venv activates and
+# prepends .venv\Scripts which contains a Python `httpx` CLI conflicting
+# with ProjectDiscovery httpx. Prepend tools dir AFTER venv activation.
+import os as _os
+_TOOLS_DIR = _os.environ.get("RECON_TOOLS_DIR", r"C:\tools\recon")
+if _os.path.isdir(_TOOLS_DIR):
+    _parts = [p for p in _os.environ.get("PATH", "").split(_os.pathsep) if p]
+    # remove any existing occurrence (case-insensitive on Windows)
+    _tools_lower = _TOOLS_DIR.lower()
+    _parts = [p for p in _parts if p.lower() != _tools_lower]
+    # prepend at the very front
+    _os.environ["PATH"] = _os.pathsep.join([_TOOLS_DIR] + _parts)
