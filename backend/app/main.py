@@ -12,13 +12,25 @@ app = FastAPI(title=settings.app_name, version=settings.app_version)
 
 @app.middleware("http")
 async def no_cache_ui(request: Request, call_next):
-    # Always serve the latest console HTML/JS so live-progress fixes take effect
-    # immediately without relying on a manual hard refresh.
     response = await call_next(request)
+
+    # Baseline browser security headers. CSP is intentionally omitted because
+    # the current dashboard uses inline scripts/styles.
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+
+    if request.url.scheme == "https":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+
     if request.url.path == "/" or request.url.path.startswith("/static/"):
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
-    return response
+    if request.url.path.startswith(f"{settings.api_prefix}/auth/"):
+        response.headers["Cache-Control"] = "no-store"
 
+    return response
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:8000", "http://127.0.0.1:8000"],
@@ -55,3 +67,4 @@ def index():
     if index_file.exists():
         return FileResponse(str(index_file))
     return {"message": "BugHunter Pro API running", "docs": "/docs"}
+

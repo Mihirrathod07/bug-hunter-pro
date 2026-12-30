@@ -1,4 +1,4 @@
-﻿from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from pathlib import Path
 
 # Canonical backend paths: independent of the current working directory so that
@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     max_scan_pages: int = 25
     jwt_secret_key: str = ""
     jwt_access_token_minutes: int = 30
+    login_max_failed_attempts: int = 5
+    login_lockout_minutes: int = 15
+    login_ip_max_attempts: int = 10
+    login_ip_window_seconds: int = 60
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
@@ -27,4 +31,6 @@ class Settings(BaseSettings):
 settings = Settings()
 Path(settings.storage_dir).mkdir(parents=True, exist_ok=True)
 Path(settings.reports_dir).mkdir(parents=True, exist_ok=True)
+
+
 
