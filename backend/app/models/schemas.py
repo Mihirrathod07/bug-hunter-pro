@@ -260,3 +260,35 @@ class ScanOut(BaseModel):
     findings_count: int = 0
     class Config:
         from_attributes = True
+
+# BugHunter Pro platform account schemas (not AuthProfile schemas).
+class UserRegister(BaseModel):
+    email: str = Field(min_length=5, max_length=254)
+    username: str = Field(min_length=3, max_length=80, pattern=r"^[A-Za-z0-9_.-]+$")
+    full_name: str = Field(default="", max_length=160)
+    password: str = Field(min_length=12, max_length=128)
+
+
+class UserLogin(BaseModel):
+    email: str = Field(min_length=5, max_length=320)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class UserPublic(BaseModel):
+    id: int
+    email: str
+    username: str
+    role: str
+    is_active: bool
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int
+    user: UserPublic
+
