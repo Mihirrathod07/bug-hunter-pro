@@ -1,4 +1,5 @@
-﻿from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
+from app.core.time import utcnow_naive
 import secrets
 
 import jwt
@@ -9,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.core.database import get_db
-from app.models.all_models import User
+from app.models.all_models import AuthSession, User
 
 _password_hash = PasswordHash.recommended()
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.api_prefix}/auth/login")
@@ -38,22 +39,35 @@ def _validated_jwt_secret() -> str:
     return secret
 
 
-def create_access_token(user: User) -> tuple[str, int]:
+def create_access_token(user: User, jti: str | None = None) -> tuple[str, int]:
     secret = _validated_jwt_secret()
     expires = int(settings.jwt_access_token_minutes) * 60
     if expires < 60 or expires > 86400:
         raise RuntimeError("JWT_ACCESS_TOKEN_MINUTES must be between 1 and 1440.")
+
+    token_jti = jti or secrets.token_urlsafe(24)
+    if not isinstance(token_jti, str) or not token_jti or len(token_jti) > 64:
+        raise RuntimeError("Invalid JWT session identifier.")
+
     now = datetime.now(timezone.utc)
     payload = {
         "sub": str(user.id),
         "role": str(user.global_role),
         "iat": now,
         "exp": now + timedelta(seconds=expires),
-        "jti": secrets.token_urlsafe(24),
+        "jti": token_jti,
         "type": "access",
     }
-    token = jwt.encode(payload, secret, algorithm=JWT_ALGORITHM)
-    return token, expires
+    return jwt.encode(payload, secret, algorithm=JWT_ALGORITHM), expires
+
+
+def decode_access_token(token: str) -> dict:
+    return jwt.decode(
+        token,
+        _validated_jwt_secret(),
+        algorithms=[JWT_ALGORITHM],
+        options={"require": JWT_REQUIRED_CLAIMS},
+    )
 
 
 def get_current_user(
@@ -65,24 +79,27 @@ def get_current_user(
         detail="Invalid or expired access token",
         headers={"WWW-Authenticate": "Bearer"},
     )
+
     try:
-        secret = _validated_jwt_secret()
-        payload = jwt.decode(
-            token,
-            secret,
-            algorithms=[JWT_ALGORITHM],
-            options={"require": JWT_REQUIRED_CLAIMS},
-        )
+        payload = decode_access_token(token)
         if payload.get("type") != "access":
             raise unauthorized
+
         raw_user_id = payload.get("sub")
         if not isinstance(raw_user_id, str) or not raw_user_id.isdigit():
             raise unauthorized
+
         user_id = int(raw_user_id)
         if user_id <= 0:
             raise unauthorized
+
         if not isinstance(payload.get("role"), str) or not payload["role"]:
             raise unauthorized
+
+        jti = payload.get("jti")
+        if not isinstance(jti, str) or not jti:
+            raise unauthorized
+
     except RuntimeError:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -94,5 +111,19 @@ def get_current_user(
     user = db.get(User, user_id)
     if user is None or user.status != "active":
         raise unauthorized
-    # Authorization always uses the current database role, never the JWT role.
+
+    session = (
+        db.query(AuthSession)
+        .filter(
+            AuthSession.user_id == user_id,
+            AuthSession.jti == jti,
+            AuthSession.revoked.is_(False),
+            AuthSession.expires_at > utcnow_naive(),
+        )
+        .first()
+    )
+    if session is None:
+        raise unauthorized
+
+    # Always use the current DB role for authorization.
     return user

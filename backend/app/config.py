@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     max_scan_pages: int = 25
     jwt_secret_key: str = ""
     jwt_access_token_minutes: int = 30
+    jwt_refresh_token_days: int = 30
     login_max_failed_attempts: int = 5
     login_lockout_minutes: int = 15
     login_ip_max_attempts: int = 10
